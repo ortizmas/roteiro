@@ -1,0 +1,212 @@
+# Plano: Sistema de Programação de Cultos e Eventos
+
+## 1. Visão
+
+Plataforma onde instituições (igreja, empresa, cerimônia de casamento etc.) criam programações de eventos com blocos, itens e responsáveis, controlam quem pode editar e compartilham o resultado por texto de WhatsApp, PDF ou link público.
+
+**Arquitetura:** API REST em Laravel (`api/`) + SPA em React com TypeScript (`web/`). O projeto também é um veículo de aprendizado de React e consumo de API, então o código prioriza clareza e os agentes explicam os conceitos novos.
+
+## 2. Programa de referência (Sábado 21/11)
+
+Este programa real guia o modelo de dados e vira o seeder de demonstração.
+
+**Evento:** Sábado, 21/11, local: a definir.
+
+**Bloco 1: Escola Sabatina**
+| Horário | Item | Detalhes |
+|---|---|---|
+| 08:55 | Contagem Regressiva | |
+| 09:00 | Escola Sabatina | Subitens: Oração e Boas-vindas; Louvor Congregacional (Deus é tão bom); Vídeo Informativo mundial das missões |
+| 09:10 | Divisão em Classes | Subitens: Introdução à Lição da ES; Oração pelos Professores e Alunos; Estudo e Pastoreio |
+| 09:55 | Contagem Regressiva para o Término da Lição | 5 minutos |
+| 10:00 | Encerramento da ES | Subitem: Oração Final |
+| 10:02 | Louvor Congregacional | Deus é tão bom |
+
+**Bloco 2: Culto**
+| Horário | Item | Responsável | Detalhes |
+|---|---|---|---|
+| 10:05 | Anúncios | | Vídeo |
+| 10:10 | Momento da Família | | Status: pendente ("vou confirmar se terá") |
+| 10:15 | Adoração Infantil | Josy Aquino | |
+| 10:25 | Provai e Vede: Fidelidade | | Subitens: Vídeo do Provai e Vede; Música de Dízimos e Ofertas (escalados sobem para cantar junto); Oração de Fidelidade |
+| 10:35 | Louvor Congregacional | | Subitens: Só tu és santo (Morada); Em teus braços (Laura Sogellis); Caminho no deserto (Soraya Moraes) |
+| 10:50 | Momento de Oração | | Com fundo musical |
+| 11:00 | Sermão | Prof. Ailton Santana | |
+| 11:40 | Apelo, Oração Final e Encerramento do Culto | | |
+| (sem horário) | Música de saída | | Status: pendente ("a definir") |
+
+## 3. Requisitos funcionais
+
+### Fase 1: Núcleo (MVP)
+1. Cadastro, login e logout de usuários.
+2. Instituições: criar, editar, trocar de instituição ativa.
+3. Membros e papéis por instituição (admin, editor, viewer).
+4. Super admin: listar, criar, suspender instituições e gerenciar usuários.
+5. Programas: CRUD com título, data, horário de início, local e status (rascunho/publicado).
+6. Blocos dentro do programa; itens dentro dos blocos; subitens dentro dos itens (um nível).
+7. Reordenação de blocos, itens e subitens por arrastar e soltar.
+8. Item com: título, horário (opcional), duração em minutos (opcional), observações, status (confirmado/pendente).
+9. Cadastro de pessoas por instituição e atribuição de uma ou mais pessoas como responsáveis de um item.
+
+### Fase 2: Uso diário
+10. Duplicar programa (copia blocos, itens, subitens; responsáveis opcionais).
+11. Modelos de programa por instituição e modelos sugeridos por tipo (igreja, empresa, casamento).
+12. Exportar texto formatado para WhatsApp (negrito com `*`), PDF e link público somente leitura (`public_token`).
+13. Convite de membros por e-mail com papel definido.
+14. Recalcular horários dos itens a partir de `duration_minutes` ao reordenar.
+
+### Fase 3: Extras
+15. Biblioteca de músicas por instituição com autocompletar.
+16. Eventos recorrentes (ex.: todo sábado).
+17. Modo apresentação com contagem regressiva.
+18. Notificação aos responsáveis escalados.
+
+## 4. Papéis e permissões
+
+| Ação | super_admin | admin | editor | viewer |
+|---|:-:|:-:|:-:|:-:|
+| Criar/suspender instituição | ✅ | ❌ | ❌ | ❌ |
+| Editar dados da instituição | ✅ | ✅ | ❌ | ❌ |
+| Gerenciar membros e papéis | ✅ | ✅ | ❌ | ❌ |
+| Gerenciar pessoas e modelos | ✅ | ✅ | ✅ | ❌ |
+| Criar/editar/duplicar programas | ✅ | ✅ | ✅ | ❌ |
+| Excluir programas | ✅ | ✅ | ❌ | ❌ |
+| Ver programas (inclusive rascunho) | ✅ | ✅ | ✅ | ✅ |
+
+Regras:
+- O papel é por instituição (tabela `organization_user`). Só `is_super_admin` é global.
+- Não pode remover nem rebaixar o último admin de uma instituição.
+- Instituição suspensa (`active = false`) bloqueia acesso de todos os membros, exceto super admin.
+- Link público mostra apenas programas publicados e não exige login.
+
+## 5. Modelo de dados
+
+```mermaid
+erDiagram
+    USERS ||--o{ ORGANIZATION_USER : "tem vínculo"
+    ORGANIZATIONS ||--o{ ORGANIZATION_USER : "tem membros"
+    ORGANIZATIONS ||--o{ PEOPLE : "cadastra"
+    ORGANIZATIONS ||--o{ PROGRAMS : "possui"
+    PROGRAMS ||--o{ PROGRAM_SECTIONS : "tem blocos"
+    PROGRAM_SECTIONS ||--o{ PROGRAM_ITEMS : "tem itens"
+    PROGRAM_ITEMS ||--o{ PROGRAM_ITEMS : "subitens"
+    PROGRAM_ITEMS }o--o{ PEOPLE : "responsáveis"
+```
+
+| Tabela | Colunas principais |
+|---|---|
+| `users` | id, name, email, password, is_super_admin (bool, default false) |
+| `organizations` | id, name, slug (único), type (church, company, wedding, other), active (bool) |
+| `organization_user` | organization_id, user_id, role (admin, editor, viewer); único (organization_id, user_id) |
+| `people` | id, organization_id, name, phone (nullable) |
+| `programs` | id, organization_id, title, date (nullable em modelos), start_time (nullable), location (nullable), status (draft, published), is_template (bool), public_token (único, nullable), created_by |
+| `program_sections` | id, program_id, title, position |
+| `program_items` | id, program_section_id, parent_id (nullable, auto-relação), start_time (nullable), duration_minutes (nullable), title, notes (nullable), status (confirmed, pending), position |
+| `person_program_item` | program_item_id, person_id; único no par |
+
+Índices: `programs (organization_id, date)`, `program_sections (program_id, position)`, `program_items (program_section_id, position)`, `program_items (parent_id)`, `people (organization_id, name)`.
+
+Regras:
+- `parent_id` só aceita item que pertença à mesma seção, e subitens não têm subitens (um nível).
+- Exclusão em cascata: programa → blocos → itens.
+- Posições são inteiras e sequenciais dentro do pai; reordenar atualiza em uma transação.
+
+## 6. Arquitetura e contrato da API
+
+### Decisões (o arquiteto confirma na primeira etapa)
+
+- **Monorepo** com `api/` (Laravel) e `web/` (React + Vite).
+- **Autenticação:** Laravel Sanctum no modo SPA (cookie de sessão + CSRF). No desenvolvimento, o Vite faz proxy de `/api` e `/sanctum` para o Laravel, evitando problemas de CORS. Se um dia houver app mobile, adiciona-se autenticação por token na mesma API.
+- **Multi-tenancy:** banco único com `organization_id`. A instituição atual vai na URL (`/api/v1/organizations/{organization}/...` na API e `/o/:slug/...` no frontend). Um middleware confirma o vínculo do usuário e bloqueia instituição suspensa.
+- **Autorização:** Policies que consultam o papel no pivô `organization_user`. O frontend usa as permissões devolvidas pela API apenas para esconder botões; a API é sempre a autoridade.
+- **Frontend:** React Router, TanStack Query (cache e sincronização com o servidor), Axios com interceptors (CSRF, 401, 422), React Hook Form + Zod, @dnd-kit para reordenação.
+- **Documentação do contrato (opcional, recomendado):** `dedoc/scramble` gera o OpenAPI a partir do código Laravel e `openapi-typescript` gera os tipos TypeScript no frontend, evitando divergência entre os dois lados.
+- **PDF:** biblioteca em PHP puro (`dompdf`), compatível com hospedagem compartilhada.
+- **Hospedagem:** o build do React vira arquivos estáticos; roda em servidor compartilhado com PHP 8.2+ e MySQL. Fila com driver `database` e cache/sessão em `file` ou `database`.
+
+### Convenções da API
+
+- Prefixo `/api/v1`. JSON em todas as respostas.
+- Sucesso: `{ "data": ... }`. Listas paginadas: `{ "data": [...], "meta": {...}, "links": {...} }`.
+- Erros: 401, 403, 404 com `{ "message": "..." }`; 422 com `{ "message": "...", "errors": { "campo": ["..."] } }`.
+- Datas em ISO 8601; horários de itens em `HH:mm`.
+- Reordenação: o cliente envia a lista final de IDs (`{ "ids": [3, 1, 2] }`); o servidor grava as posições em uma transação.
+
+### Endpoints da Fase 1
+
+**Autenticação**
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/sanctum/csrf-cookie` | Obtém o cookie CSRF antes do login |
+| POST | `/api/v1/auth/register` | Cadastro |
+| POST | `/api/v1/auth/login` | Login |
+| POST | `/api/v1/auth/logout` | Logout |
+| GET | `/api/v1/auth/me` | Usuário logado, suas instituições e o papel em cada uma |
+
+**Instituições e membros**
+| Método | Rota | Descrição |
+|---|---|---|
+| GET, POST | `/api/v1/organizations` | Lista as minhas / cria |
+| GET, PUT | `/api/v1/organizations/{organization}` | Detalhe / edita |
+| GET, POST | `/api/v1/organizations/{organization}/members` | Lista / adiciona membro com papel |
+| PATCH, DELETE | `/api/v1/organizations/{organization}/members/{user}` | Altera papel / remove |
+
+**Pessoas**
+| Método | Rota | Descrição |
+|---|---|---|
+| GET, POST | `/api/v1/organizations/{organization}/people` | Lista / cria |
+| PUT, DELETE | `/api/v1/organizations/{organization}/people/{person}` | Edita / exclui |
+
+**Programas, blocos e itens**
+| Método | Rota | Descrição |
+|---|---|---|
+| GET, POST | `/api/v1/organizations/{organization}/programs` | Lista (filtros: data, status) / cria |
+| GET, PUT, DELETE | `/api/v1/organizations/{organization}/programs/{program}` | Detalhe completo (blocos, itens, subitens, responsáveis) / edita / exclui |
+| POST | `/api/v1/organizations/{organization}/programs/{program}/sections` | Cria bloco |
+| PATCH, DELETE | `/api/v1/organizations/{organization}/sections/{section}` | Edita / exclui bloco |
+| PUT | `/api/v1/organizations/{organization}/programs/{program}/sections/reorder` | Reordena blocos |
+| POST | `/api/v1/organizations/{organization}/sections/{section}/items` | Cria item ou subitem (`parent_id`) |
+| PATCH, DELETE | `/api/v1/organizations/{organization}/items/{item}` | Edita (inclui `person_ids`) / exclui |
+| PUT | `/api/v1/organizations/{organization}/sections/{section}/items/reorder` | Reordena itens do bloco ou subitens de um pai |
+
+**Super admin**
+| Método | Rota | Descrição |
+|---|---|---|
+| GET, POST | `/api/v1/admin/organizations` | Lista / cria instituição |
+| PATCH | `/api/v1/admin/organizations/{organization}/suspend` | Suspende ou reativa |
+| GET | `/api/v1/admin/users` | Lista usuários |
+
+**Fase 2 (previsto):** `POST .../programs/{program}/duplicate`, `GET .../programs/{program}/export/whatsapp`, `GET .../programs/{program}/export/pdf`, `GET /api/v1/public/programs/{token}` (sem login, só programas publicados).
+
+## 7. Ordem de execução
+
+1. **software-architect:** confirma as decisões da seção 6 e a estrutura de pastas de `api/` e `web/`.
+2. **database-specialist:** migrations, models, factories, seeders (inclui o programa da seção 2).
+3. **laravel-backend:** Sanctum, middleware de instituição, Policies, Actions, Form Requests, API Resources, rotas e testes.
+4. **react-frontend**, em etapas para aprender no caminho: (a) setup e cliente HTTP, (b) autenticação, (c) listagens com TanStack Query, (d) formulários e mutations, (e) edição do programa com drag and drop, (f) painel super admin.
+5. **qa-tester:** testes de feature, com foco em isolamento entre instituições; testes de componente com MSW.
+6. **security-auditor:** IDOR, vazamento entre instituições, CSRF/CORS/cookies, rota pública.
+7. **code-reviewer:** revisão antes de cada merge.
+8. **devops-engineer:** ambiente local, CI e deploy (inclusive guia para hospedagem compartilhada).
+
+Cada etapa só começa quando a anterior estiver com testes passando.
+
+## 8. Riscos
+
+| Risco | Mitigação |
+|---|---|
+| Vazamento de dados entre instituições | Escopo global, Policies, teste obrigatório de acesso cruzado em toda rota |
+| Cookies/CSRF mal configurados entre `web` e `api` | Proxy do Vite em dev, domínio único em produção, teste manual do fluxo de login |
+| Reordenação com condição de corrida | Transação e lock otimista; endpoint recebe a lista de IDs na ordem final |
+| Link público expor rascunho | Só publicado; token longo e aleatório; opção de regenerar |
+| Último admin removido | Validação em Action com teste |
+| Horários recalculados sobrescrevendo ajustes manuais | Recalcular só quando solicitado, nunca automaticamente |
+
+## 9. Critérios de aceite da Fase 1
+
+- Usuário cria uma instituição, convida um editor e cria o programa do sábado 21/11 com todos os blocos, itens e subitens da seção 2.
+- Reordenar um item por arrastar e soltar persiste após recarregar a página.
+- Sessão expirada (401) leva o usuário ao login sem quebrar a tela; erros 422 aparecem no campo certo do formulário.
+- Um editor da instituição A não consegue acessar nenhum dado da instituição B (URL direta retorna 403/404).
+- Viewer vê programas mas não vê botões de edição e recebe 403 se tentar editar.
+- Suíte de testes passando, Pint, PHPStan e ESLint sem erros.
