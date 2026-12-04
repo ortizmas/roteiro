@@ -1,0 +1,33 @@
+import { queryOptions } from '@tanstack/react-query'
+import axios from 'axios'
+
+export const client = axios.create({
+  withCredentials: true,
+  withXSRFToken: true,
+  headers: { Accept: 'application/json' },
+})
+
+export const authPath = '/api/v1/auth'
+export const csrf = () => client.get('/sanctum/csrf-cookie')
+export const status = (error: unknown) => axios.isAxiosError(error) ? error.response?.status : undefined
+
+interface User {
+  id: number
+  name: string
+  email: string
+}
+
+export const session = queryOptions({
+  queryKey: ['auth', 'me'],
+  queryFn: async ({ signal }): Promise<User | null> => {
+    try {
+      const response = await client.get<{ data: User }>(authPath + '/me', { signal })
+      return response.data.data
+    } catch (error) {
+      if (status(error) === 401) return null
+      throw error
+    }
+  },
+  retry: false,
+  refetchInterval: 60_000,
+})
