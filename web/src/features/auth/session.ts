@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 import axios from 'axios'
+import type { Organization } from '../organizations/organization'
 
 export const client = axios.create({
   withCredentials: true,
@@ -15,6 +16,7 @@ interface User {
   id: number
   name: string
   email: string
+  organizations: (Organization & { role: 'admin' | 'editor' | 'viewer' })[]
 }
 
 export const session = queryOptions({

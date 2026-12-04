@@ -1,0 +1,43 @@
+import { useQuery } from '@tanstack/react-query'
+import { useParams } from 'react-router-dom'
+import { client, status } from '../auth/session'
+import type { Organization } from './organization'
+
+export default function OrganizationPage() {
+  const { slug } = useParams()
+  const detail = useQuery({
+    queryKey: ['organizations', slug],
+    queryFn: async ({ signal }) => {
+      const response = await client.get<{ data: Organization }>(
+        '/api/v1/organizations/' + encodeURIComponent(slug ?? ''),
+        { signal },
+      )
+      return response.data.data
+    },
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+  })
+
+  if (detail.isPending) return <p role="status">Carregando instituição…</p>
+  if (detail.isError) {
+    const code = status(detail.error)
+    if (code === 401) return <p role="alert">Sua sessão expirou. Recarregue a página para entrar novamente.</p>
+    if (code === 403) return <p role="alert">Você não tem acesso a esta instituição.</p>
+    if (code === 404) return <p role="alert">Instituição não encontrada.</p>
+
+    return (
+      <>
+        <p role="alert">Não foi possível carregar a instituição.</p>
+        <button onClick={() => void detail.refetch()}>Tentar novamente</button>
+      </>
+    )
+  }
+
+  return (
+    <section>
+      <h2>{detail.data.name}</h2>
+      <p>{detail.data.active ? 'Instituição ativa' : 'Instituição suspensa'}</p>
+    </section>
+  )
+}

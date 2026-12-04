@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BrowserRouter, Navigate, Route, Outlet, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Outlet, Routes, useMatch, useNavigate } from 'react-router-dom'
 import LoginPage from './features/auth/LoginPage'
 import RegisterPage from './features/auth/RegisterPage'
 import { authPath, client, csrf, session, status } from './features/auth/session'
+import OrganizationPage from './features/organizations/OrganizationPage'
 
 const queryClient = new QueryClient()
 
@@ -12,6 +13,8 @@ function GuestRoutes() {
 }
 
 function Panel() {
+  const navigate = useNavigate()
+  const match = useMatch('/o/:slug')
   const cache = useQueryClient()
   const current = useQuery(session)
   const logout = useMutation({
@@ -26,6 +29,7 @@ function Panel() {
     onSuccess: async () => {
       await cache.cancelQueries(session)
       cache.setQueryData(session.queryKey, null)
+      cache.removeQueries({ queryKey: ['organizations'] })
     },
   })
 
@@ -38,11 +42,30 @@ function Panel() {
   )
   if (!current.data) return <Navigate to="/login" replace />
 
+  const { organizations } = current.data
+  const slug = match?.params.slug
+
   return (
     <>
       <h1>Olá, {current.data.name}</h1>
       <p>{current.data.email}</p>
       <button disabled={logout.isPending} onClick={() => logout.mutate()}>Sair</button>
+      {organizations.length > 0 ? (
+        <p>
+          <label htmlFor="organization">Instituição</label>{' '}
+          <select
+            id="organization"
+            value={organizations.some((organization) => organization.slug === slug) ? slug : ''}
+            onChange={(event) => navigate('/o/' + encodeURIComponent(event.target.value))}
+          >
+            <option value="" disabled>Selecione uma instituição</option>
+            {organizations.map((organization) => (
+              <option key={organization.id} value={organization.slug}>{organization.name}</option>
+            ))}
+          </select>
+        </p>
+      ) : <p>Você não tem instituições vinculadas.</p>}
+      <Outlet />
       {logout.isError && <p role="alert">Não foi possível sair. Tente novamente.</p>}
     </>
   )
@@ -58,7 +81,10 @@ export default function App() {
               <Route path="/login" element={<LoginPage />} />
               <Route path="/cadastro" element={<RegisterPage />} />
             </Route>
-            <Route path="/painel" element={<Panel />} />
+            <Route element={<Panel />}>
+              <Route path="/painel" element={null} />
+              <Route path="/o/:slug" element={<OrganizationPage />} />
+            </Route>
             <Route path="*" element={<Navigate to="/painel" replace />} />
           </Routes>
         </main>
