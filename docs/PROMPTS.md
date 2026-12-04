@@ -53,7 +53,7 @@ liste as suas suposições e siga.
 Use o subagente software-architect.
 
 Contexto: sistema de programação de cultos e eventos, multi-instituição,
-monorepo com API Laravel 12 (api/) e SPA React + TypeScript (web/). O dono
+monorepo com API Laravel 13 (api/) e SPA React + TypeScript (web/). O dono
 do projeto está aprendendo React e consumo de API. Leia CLAUDE.md e
 docs/PLANO.md (seções 4, 5 e 6) e explore o repositório.
 

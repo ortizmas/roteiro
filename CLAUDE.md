@@ -8,7 +8,7 @@ Documentos de referência (leia antes de qualquer tarefa):
 
 ## Arquitetura
 Monorepo com duas aplicações independentes que conversam por API REST (JSON):
-- `api/`: Laravel 12, PHP 8.3+, MySQL ou PostgreSQL. Somente API, sem views.
+- `api/`: Laravel 13, PHP 8.5+, MySQL ou PostgreSQL. Somente API, sem views.
 - `web/`: React 19 + TypeScript estrito + Vite (SPA).
 
 ## Stack
