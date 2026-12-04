@@ -42,7 +42,7 @@ server: {
 ```
 
 Abra a SPA em `http://localhost:5173` e inclua `localhost:5173` em
-`SANCTUM_STATEFUL_DOMAINS` se sobrescrever a configuração padrão do Sanctum.
+`SANCTUM_STATEFUL_DOMAINS`. A porta 5173 é reconhecida por padrão quando `APP_ENV=local` e `SANCTUM_STATEFUL_DOMAINS` não está definido.
 Mantenha `SESSION_DOMAIN=null` quando a SPA e a API compartilharem o mesmo
 host público. Antes de enviar formulários de autenticação, consulte
 `GET /sanctum/csrf-cookie` e envie o valor decodificado do cookie
