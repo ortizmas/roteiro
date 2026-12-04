@@ -23,7 +23,8 @@ class OrganizationAccessTest extends TestCase
     {
         $this->actingAs(User::factory()->create(), 'web')
             ->getJson('/api/v1/organizations/missing')
-            ->assertNotFound();
+            ->assertNotFound()
+            ->assertExactJson(['message' => 'Instituição não encontrada.']);
     }
 
     public function test_members_can_only_access_active_linked_organizations(): void

@@ -18,7 +18,12 @@ class EnsureOrganizationAccess
 
         $organization = $request->route('organization');
         if (! $organization instanceof Organization) {
-            $organization = Organization::query()->where('slug', $organization)->firstOrFail();
+            $organization = Organization::query()->where('slug', $organization)->first();
+
+            if ($organization === null) {
+                return response()->json(['message' => 'Instituição não encontrada.'], 404);
+            }
+
             $request->route()->setParameter('organization', $organization);
         }
 
