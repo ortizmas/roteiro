@@ -1,14 +1,14 @@
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import AuthForm from './features/auth/AuthForm'
+import { BrowserRouter, Navigate, Route, Outlet, Routes } from 'react-router-dom'
+import LoginPage from './features/auth/LoginPage'
+import RegisterPage from './features/auth/RegisterPage'
 import { authPath, client, csrf, session, status } from './features/auth/session'
 
 const queryClient = new QueryClient()
 
-function AuthPage({ signup }: { signup: boolean }) {
+function GuestRoutes() {
   const { data } = useQuery(session)
-  const location = useLocation()
-  return data ? <Navigate to="/painel" replace /> : <AuthForm signup={signup} notice={location.state?.notice} />
+  return data ? <Navigate to="/painel" replace /> : <Outlet />
 }
 
 function Panel() {
@@ -54,8 +54,10 @@ export default function App() {
       <BrowserRouter>
         <main>
           <Routes>
-            <Route path="/login" element={<AuthPage key="login" signup={false} />} />
-            <Route path="/cadastro" element={<AuthPage key="cadastro" signup />} />
+            <Route element={<GuestRoutes />}>
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/cadastro" element={<RegisterPage />} />
+            </Route>
             <Route path="/painel" element={<Panel />} />
             <Route path="*" element={<Navigate to="/painel" replace />} />
           </Routes>
