@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\OrganizationController;
 use App\Http\Middleware\EnsureOrganizationAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -24,5 +25,5 @@ Route::prefix('v1/auth')->group(function (): void {
 Route::prefix('v1/organizations/{organization}')
     ->middleware(['auth:sanctum', EnsureOrganizationAccess::class])
     ->group(function (): void {
-        // As rotas institucionais começam na INST-02.
+        Route::get('/', [OrganizationController::class, 'show']);
     });
