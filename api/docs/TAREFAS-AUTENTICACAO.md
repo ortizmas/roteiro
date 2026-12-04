@@ -27,6 +27,33 @@ Referências — [CLAUDE.md](../../CLAUDE.md), [PLANO.md](../../docs/PLANO.md) (
 
 **Aceite** — O endpoint CSRF retorna `204` e prepara o cookie. Uma rota protegida sem sessão retorna `401` em JSON.
 
+### Configuração da sessão
+
+Em desenvolvimento, sirva a SPA pelo Vite e encaminhe as requisições relativas
+a `/api` e `/sanctum` para a API. No `vite.config.ts` da SPA, use:
+
+```ts
+server: {
+  proxy: {
+    '/api': 'http://localhost:8000',
+    '/sanctum': 'http://localhost:8000',
+  },
+},
+```
+
+Abra a SPA em `http://localhost:5173` e inclua `localhost:5173` em
+`SANCTUM_STATEFUL_DOMAINS` se sobrescrever a configuração padrão do Sanctum.
+Mantenha `SESSION_DOMAIN=null` quando a SPA e a API compartilharem o mesmo
+host público. Antes de enviar formulários de autenticação, consulte
+`GET /sanctum/csrf-cookie` e envie o valor decodificado do cookie
+`XSRF-TOKEN` no cabeçalho `X-XSRF-TOKEN`. Peça JSON com
+`Accept: application/json`.
+
+Em produção, encaminhe `/api` e `/sanctum` no mesmo domínio HTTPS da SPA.
+Configure `APP_URL` com a URL pública, `SANCTUM_STATEFUL_DOMAINS` com o host
+público e `SESSION_SECURE_COOKIE=true`. A sessão usa cookie HttpOnly e
+SameSite Lax por padrão. O proxy de mesmo domínio dispensa CORS entre SPA e API.
+
 ## AUTH-03 · Cadastro e login
 
 **Responsável** — laravel-backend  
