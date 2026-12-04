@@ -9,6 +9,11 @@ use App\Models\User;
 
 class OrganizationPolicy
 {
+    public function create(User $user): bool
+    {
+        return (bool) $user->is_super_admin;
+    }
+
     public function view(User $user, Organization $organization): bool
     {
         return $user->is_super_admin

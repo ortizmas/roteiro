@@ -22,8 +22,16 @@ Route::prefix('v1/auth')->group(function (): void {
     Route::post('login', [AuthController::class, 'login'])->middleware('throttle:5,1,auth-login');
 });
 
+Route::prefix('v1/organizations')
+    ->middleware('auth:sanctum')
+    ->group(function (): void {
+        Route::get('/', [OrganizationController::class, 'index']);
+        Route::post('/', [OrganizationController::class, 'store']);
+    });
+
 Route::prefix('v1/organizations/{organization}')
     ->middleware(['auth:sanctum', EnsureOrganizationAccess::class])
     ->group(function (): void {
         Route::get('/', [OrganizationController::class, 'show']);
+        Route::put('/', [OrganizationController::class, 'update']);
     });
