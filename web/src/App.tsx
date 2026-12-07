@@ -32,6 +32,7 @@ function Panel() {
       cache.setQueryData(session.queryKey, null)
       cache.removeQueries({ queryKey: ['organizations'] })
       cache.removeQueries({ queryKey: ['admin'] })
+      cache.removeQueries({ queryKey: ['program-people'] })
     },
   })
 

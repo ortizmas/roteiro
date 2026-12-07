@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router-dom'
 import { client, session, status } from '../auth/session'
+import OrganizationPrograms from '../programs/OrganizationPrograms'
 import OrganizationEditForm from './OrganizationEditForm'
 import OrganizationMembers from './OrganizationMembers'
 import OrganizationPeople from './OrganizationPeople'
@@ -54,6 +55,7 @@ export default function OrganizationPage() {
           <OrganizationMembers key={organization.slug} slug={organization.slug} />
         </>
       )}
+      <OrganizationPrograms key={organization.slug} slug={organization.slug} canEdit={canManagePeople} canDelete={Boolean(canManage)} />
       <OrganizationPeople key={organization.slug} slug={organization.slug} canManage={canManagePeople} />
     </section>
   )
