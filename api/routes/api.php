@@ -50,6 +50,7 @@ Route::prefix('v1/organizations/{organization}')
         Route::post('programs/{program}/sections', [ProgramStructureController::class, 'storeSection'])->whereNumber('program');
         Route::patch('sections/{section}', [ProgramStructureController::class, 'updateSection'])->whereNumber('section');
         Route::delete('sections/{section}', [ProgramStructureController::class, 'destroySection'])->whereNumber('section');
+        Route::post('sections/{section}/items/batch', [ProgramStructureController::class, 'storeItems'])->whereNumber('section');
         Route::post('sections/{section}/items', [ProgramStructureController::class, 'storeItem'])->whereNumber('section');
         Route::patch('items/{item}', [ProgramStructureController::class, 'updateItem'])->whereNumber('item');
         Route::delete('items/{item}', [ProgramStructureController::class, 'destroyItem'])->whereNumber('item');

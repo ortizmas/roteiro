@@ -123,7 +123,7 @@ export default function OrganizationPrograms({ slug, canEdit, canDelete }: { slu
       onCancel={() => setEditor(undefined)} onSaved={async (savedId) => {
         if (editor.kind === 'program') setId(savedId)
         setEditor(undefined)
-        setFeedback('Registro salvo.')
+        setFeedback(editor.kind === 'item' && !editor.record ? 'Itens cadastrados.' : 'Registro salvo.')
         await refresh()
       }} />}
     {change.isError && <p role="alert">{errorMessage(change.error)}</p>}
@@ -140,7 +140,7 @@ export default function OrganizationPrograms({ slug, canEdit, canDelete }: { slu
         onOrder={reorder(url + '/' + program.id + '/sections/reorder')} render={(section) => <>
           <h5>{section.title}</h5>
           {canEdit && <>{actions('section', base + '/sections/' + section.id, section)}
-            <button onClick={() => setEditor({ kind: 'item', url: base + '/sections/' + section.id + '/items' })}>Adicionar item</button>
+            <button onClick={() => setEditor({ kind: 'item', url: base + '/sections/' + section.id + '/items' })}>Adicionar itens</button>
           </>}
           <SortableList rows={section.items} enabled={canEdit && !change.isPending}
             onOrder={reorder(base + '/sections/' + section.id + '/items/reorder')} render={(item) => renderItem(item, section)} />

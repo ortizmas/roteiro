@@ -1,5 +1,5 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useRef, useState, type FormEvent } from 'react'
 import { client } from '../auth/session'
 import { errorMessage, write } from '../organizations/management'
 
@@ -20,9 +20,18 @@ const fields: Record<'program' | 'section' | 'item', Field[]> = {
 export default function ProgramForm({ kind, method, url, record, parentId, peopleUrl, label, onSaved, onCancel }: {
   kind: keyof typeof fields; method: 'post' | 'put' | 'patch'; url: string
   record?: Program | Section | Item; parentId?: number; peopleUrl?: string
-  label: string; onSaved: (id: number) => Promise<void>; onCancel?: () => void
+  label: string; onSaved: (id?: number) => Promise<void>; onCancel?: () => void
 }) {
-  const [selected, setSelected] = useState(() => record && 'people' in record ? record.people.map((person) => person.id) : [])
+  const batch = kind === 'item' && method === 'post'
+  const cache = useQueryClient()
+  const nextRow = useRef(1)
+  const [rows, setRows] = useState([0])
+  const [selected, setSelected] = useState<Record<number, number[]>>(() => ({
+    0: record && 'people' in record ? record.people.map((person) => person.id) : [],
+  }))
+  const [newPersonRow, setNewPersonRow] = useState<number>()
+  const [personName, setPersonName] = useState('')
+  const [personPhone, setPersonPhone] = useState('')
   const people = useQuery({
     queryKey: ['program-people', peopleUrl],
     enabled: Boolean(peopleUrl),
@@ -40,49 +49,95 @@ export default function ProgramForm({ kind, method, url, record, parentId, peopl
       return result
     },
   })
+  const createPerson = useMutation({
+    mutationFn: ({ name, phone }: { row: number; name: string; phone: string }) =>
+      write('post', peopleUrl!, { name, phone: phone || null }),
+    onSuccess: async ({ data }: { data: { data: Person } }, { row }) => {
+      await cache.cancelQueries({ queryKey: ['program-people', peopleUrl] })
+      cache.setQueryData<Person[]>(['program-people', peopleUrl], (current) => [...(current ?? []), data.data])
+      setSelected((current) => ({ ...current, [row]: [...(current[row] ?? []), data.data.id] }))
+      setNewPersonRow(undefined)
+      await cache.invalidateQueries({ queryKey: ['organizations'] })
+    },
+  })
   const save = useMutation({
-    mutationFn: (values: Record<string, unknown>) => write(method, url, values),
-    onSuccess: async ({ data }: { data: { data: { id: number } } }) => onSaved(data.data.id),
+    mutationFn: (values: Record<string, unknown>) => write(method, batch ? url + '/batch' : url, values),
+    onSuccess: async ({ data }) => onSaved(batch ? undefined : data.data.id),
   })
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (newPersonRow !== undefined || createPerson.isPending) return
     const input = new FormData(event.currentTarget)
-    const values: Record<string, unknown> = Object.fromEntries(fields[kind].map(({ name }) => [name, input.get(name) || null]))
-    if (parentId !== undefined) values.parent_id = parentId
-    if (peopleUrl) values.person_ids = selected
-    save.mutate(values)
+    const items = rows.map((row) => {
+      const values: Record<string, unknown> = Object.fromEntries(fields[kind].map(({ name }) => [name, input.get(row + '-' + name) || null]))
+      if (parentId !== undefined) values.parent_id = parentId
+      if (peopleUrl) values.person_ids = selected[row] ?? []
+      return values
+    })
+    save.mutate(batch ? { items } : items[0])
   }
 
   return <form onSubmit={submit}>
-    <fieldset disabled={save.isPending}>
-      <legend>{label}</legend>
-      {fields[kind].map((field) => {
-        const value = record?.[field.name as keyof typeof record]
-        return <div key={field.name}>
-          <label>{field.label}{' '}
-            {field.options ? <select name={field.name} defaultValue={value ?? Object.keys(field.options)[0]}>
-              {Object.entries(field.options).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
-            </select> : <input name={field.name} type={field.type ?? 'text'} required={field.required}
-              min={field.type === 'number' ? 1 : undefined} defaultValue={value ?? ''} />}
-          </label>
-          {errorMessage(save.error, field.name) && <p role="alert">{errorMessage(save.error, field.name)}</p>}
-        </div>
-      })}
-      {peopleUrl && <div>
-        {people.isPending && <p role="status">Carregando responsáveis…</p>}
-        {people.isError && <p role="alert">{errorMessage(people.error)} <button type="button" onClick={() => void people.refetch()}>Tentar novamente</button></p>}
-        {people.data && <label>Responsáveis{' '}
-          <select multiple value={selected.map(String)} onChange={(event) =>
-            setSelected(Array.from(event.target.selectedOptions, (option) => Number(option.value)))}>
-            {people.data.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
-          </select>
-        </label>}
-        {selected.map((id, index) => errorMessage(save.error, 'person_ids.' + index)
-          && <p key={id} role="alert">{errorMessage(save.error, 'person_ids.' + index)}</p>)}
-      </div>}
-      <button disabled={Boolean(peopleUrl && !people.isSuccess)}>Salvar</button>{' '}
-      {onCancel && <button type="button" onClick={onCancel}>Cancelar</button>}
-    </fieldset>
+    {rows.map((row, index) => {
+      const fieldError = (field: string) => errorMessage(save.error, batch ? `items.${index}.${field}` : field)
+      return <fieldset key={row} disabled={save.isPending || createPerson.isPending}>
+        <legend>{batch ? `${parentId === undefined ? 'Item' : 'Subitem'} ${index + 1}` : label}</legend>
+        {fields[kind].map((field) => {
+          const value = record?.[field.name as keyof typeof record]
+          const name = row + '-' + field.name
+          return <div key={field.name}>
+            <label>{field.label}{' '}
+              {field.options ? <select name={name} defaultValue={value ?? Object.keys(field.options)[0]}>
+                {Object.entries(field.options).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
+              </select> : <input name={name} type={field.type ?? 'text'} required={field.required}
+                min={field.type === 'number' ? 1 : undefined} defaultValue={value ?? ''} />}
+            </label>
+            {fieldError(field.name) && <p role="alert">{fieldError(field.name)}</p>}
+          </div>
+        })}
+        {peopleUrl && <div>
+          {people.isPending && <p role="status">Carregando responsáveis…</p>}
+          {people.isError && <p role="alert">{errorMessage(people.error)} <button type="button" onClick={() => void people.refetch()}>Tentar novamente</button></p>}
+          {people.data && <label>Responsáveis{' '}
+            <select multiple value={(selected[row] ?? []).map(String)} onChange={(event) => {
+              const ids = Array.from(event.target.selectedOptions, (option) => Number(option.value))
+              setSelected((current) => ({ ...current, [row]: ids }))
+            }}>
+              {people.data.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+            </select>
+          </label>}
+          {(selected[row] ?? []).map((id, index) => fieldError('person_ids.' + index)
+            && <p key={id} role="alert">{fieldError('person_ids.' + index)}</p>)}
+          {newPersonRow === row ? <div>
+            <label>Nome do responsável <input maxLength={255} value={personName} onChange={(event) => setPersonName(event.target.value)} /></label>
+            <label>Telefone (opcional) <input type="tel" maxLength={50} value={personPhone} onChange={(event) => setPersonPhone(event.target.value)} /></label>
+            {createPerson.isError && <p role="alert">{errorMessage(createPerson.error, 'name') ?? errorMessage(createPerson.error, 'phone') ?? errorMessage(createPerson.error)}</p>}
+            <button type="button" disabled={!personName.trim() || !people.isSuccess}
+              onClick={() => createPerson.mutate({ row, name: personName.trim(), phone: personPhone.trim() })}>Cadastrar e selecionar</button>
+            <button type="button" onClick={() => setNewPersonRow(undefined)}>Cancelar cadastro</button>
+          </div> : <button type="button" disabled={newPersonRow !== undefined} onClick={() => {
+            createPerson.reset()
+            setPersonName('')
+            setPersonPhone('')
+            setNewPersonRow(row)
+          }}>Novo responsável</button>}
+        </div>}
+        {batch && rows.length > 1 && <button type="button" disabled={newPersonRow !== undefined} onClick={() => {
+          save.reset()
+          setRows((current) => current.filter((id) => id !== row))
+        }}>Remover linha</button>}
+      </fieldset>
+    })}
+    <div className="member-role-actions">
+      {batch && <button type="button" disabled={rows.length >= 50 || save.isPending} onClick={() => {
+        const row = nextRow.current++
+        setRows((current) => [...current, row])
+      }}>Adicionar outra linha</button>}
+      <button disabled={save.isPending || newPersonRow !== undefined || Boolean(peopleUrl && !people.isSuccess)}>
+        {batch ? 'Salvar itens' : 'Salvar'}
+      </button>
+      {onCancel && <button type="button" disabled={save.isPending || createPerson.isPending} onClick={onCancel}>Cancelar</button>}
+    </div>
     {save.isError && <p role="alert">{errorMessage(save.error)}</p>}
   </form>
 }

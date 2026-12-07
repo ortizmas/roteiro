@@ -81,4 +81,26 @@ class ProgramStructureTest extends TestCase
         $this->assertDatabaseMissing('program_items', ['id' => $item->id]);
         $this->assertDatabaseHas('program_items', ['id' => $outsideItem->id]);
     }
+
+    public function test_batch_is_atomic_and_can_reuse_the_same_responsible_person(): void
+    {
+        $organization = Organization::factory()->create();
+        $editor = User::factory()->hasAttached($organization, ['role' => 'editor'], 'organizations')->create();
+        $program = Program::factory()->create(['organization_id' => $organization->id]);
+        $section = $program->sections()->create(['title' => 'Bloco', 'position' => 1]);
+        $person = Person::factory()->create(['organization_id' => $organization->id]);
+        $outside = Person::factory()->create();
+        $url = "/api/v1/organizations/{$organization->slug}/sections/{$section->id}/items/batch";
+        $first = ['title' => 'Primeiro', 'person_ids' => [$person->id]];
+        $this->actingAs($editor, 'web');
+
+        $this->postJson($url, ['items' => [$first, ['title' => 'Segundo', 'person_ids' => [$outside->id]]]])
+            ->assertUnprocessable()->assertJsonValidationErrors('items.1.person_ids.0');
+        $this->assertSame(0, $section->items()->count());
+
+        $this->postJson($url, ['items' => [$first, ['title' => 'Segundo', 'person_ids' => [$person->id]]]])
+            ->assertNoContent();
+        $this->assertSame(['Primeiro', 'Segundo'], $section->items()->orderBy('position')->pluck('title')->all());
+        $this->assertDatabaseCount('person_program_item', 2);
+    }
 }

@@ -56,15 +56,41 @@ class ProgramStructureController extends Controller
         return $this->change($request, function (Program $program, Organization $organization) use ($request): ProgramItemResource {
             $section = $program->sections()->findOrFail($request->route('section'));
             $data = $this->itemData($request, $organization, $section);
-            $people = $data['person_ids'] ?? [];
-            unset($data['person_ids']);
 
-            $data['position'] = $section->items()->where('parent_id', $data['parent_id'] ?? null)->count() + 1;
-            $item = $section->items()->create($data);
-            $item->people()->sync($people);
-
-            return new ProgramItemResource($item->refresh()->load('people'));
+            return new ProgramItemResource($this->createItem($section, $data)->refresh()->load('people'));
         });
+    }
+
+    public function storeItems(Request $request): Response
+    {
+        return $this->change($request, function (Program $program, Organization $organization) use ($request): Response {
+            $section = $program->sections()->findOrFail($request->route('section'));
+            $batch = $request->validate(['items' => ['required', 'array', 'list', 'max:50']]);
+            $rules = ['items.*' => ['required', 'array:title,start_time,duration_minutes,notes,status,person_ids,parent_id']];
+            foreach (array_keys($batch['items']) as $index) {
+                foreach ($this->itemRules($organization, $section) as $field => $constraints) {
+                    $rules["items.$index.$field"] = $constraints;
+                }
+            }
+
+            foreach ($request->validate($rules)['items'] as $data) {
+                $this->createItem($section, $data);
+            }
+
+            return response()->noContent();
+        });
+    }
+
+    private function createItem(ProgramSection $section, array $data): ProgramItem
+    {
+        $people = $data['person_ids'] ?? [];
+        unset($data['person_ids']);
+
+        $data['position'] = $section->items()->where('parent_id', $data['parent_id'] ?? null)->count() + 1;
+        $item = $section->items()->create($data);
+        $item->people()->sync($people);
+
+        return $item;
     }
 
     public function updateItem(Request $request): ProgramItemResource
@@ -186,7 +212,13 @@ class ProgramStructureController extends Controller
     /** @return array<string, mixed> */
     private function itemData(Request $request, Organization $organization, ?ProgramSection $section = null): array
     {
-        return $request->validate([
+        return $request->validate($this->itemRules($organization, $section));
+    }
+
+    /** @return array<string, mixed> */
+    private function itemRules(Organization $organization, ?ProgramSection $section): array
+    {
+        return [
             'title' => [$section === null ? 'sometimes' : 'required', 'filled', 'string', 'max:255'],
             'start_time' => ['nullable', 'date_format:H:i'],
             'duration_minutes' => ['nullable', 'integer', 'min:1', 'max:2147483647'],
@@ -200,6 +232,6 @@ class ProgramStructureController extends Controller
             ],
             'position' => ['missing'],
             'program_section_id' => ['missing'],
-        ]);
+        ];
     }
 }
