@@ -35,8 +35,18 @@ class OrganizationPolicy
 
     public function managePeople(User $user, Organization $organization): bool
     {
+        return $this->editPrograms($user, $organization);
+    }
+
+    public function editPrograms(User $user, Organization $organization): bool
+    {
         return $user->is_super_admin
             || ($organization->active && $user->organizations()->whereKey($organization->getKey())
                 ->wherePivotIn('role', ['admin', 'editor'])->exists());
+    }
+
+    public function deletePrograms(User $user, Organization $organization): bool
+    {
+        return $this->update($user, $organization);
     }
 }

@@ -1,0 +1,94 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Http\Resources\ProgramResource;
+use App\Models\Program;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+
+class ProgramController extends Controller
+{
+    public function index(Request $request): AnonymousResourceCollection
+    {
+        $organization = $request->route('organization');
+        Gate::authorize('view', $organization);
+
+        $filters = $request->validate([
+            'date' => ['sometimes', 'required', 'date_format:Y-m-d'],
+            'status' => ['sometimes', 'required', Rule::in(Program::STATUSES)],
+        ]);
+
+        return ProgramResource::collection($organization->programs()
+            ->where('is_template', false)
+            ->where($filters)
+            ->orderByDesc('date')
+            ->orderByDesc('id')
+            ->paginate()
+            ->appends($filters));
+    }
+
+    public function store(Request $request): ProgramResource
+    {
+        $organization = $request->route('organization');
+        Gate::authorize('editPrograms', $organization);
+
+        $program = new Program($this->validateProgram($request));
+        $program->created_by = $request->user()->id;
+        $organization->programs()->save($program);
+
+        return new ProgramResource($program->refresh());
+    }
+
+    public function show(Request $request): ProgramResource
+    {
+        return new ProgramResource($this->findProgram($request, 'view'));
+    }
+
+    public function update(Request $request): ProgramResource
+    {
+        $program = $this->findProgram($request, 'editPrograms');
+        $program->update($this->validateProgram($request));
+
+        return new ProgramResource($program->refresh());
+    }
+
+    public function destroy(Request $request): Response
+    {
+        $this->findProgram($request, 'deletePrograms')->delete();
+
+        return response()->noContent();
+    }
+
+    private function findProgram(Request $request, string $ability): Program
+    {
+        $organization = $request->route('organization');
+        Gate::authorize($ability, $organization);
+
+        $program = $organization->programs()->where('is_template', false)->find($request->route('program'));
+        abort_if($program === null, 404, 'Programa não encontrado nesta instituição.');
+
+        return $program;
+    }
+
+    /** @return array<string, mixed> */
+    private function validateProgram(Request $request): array
+    {
+        return $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'date' => ['required', 'date_format:Y-m-d'],
+            'start_time' => ['nullable', 'date_format:H:i'],
+            'location' => ['nullable', 'string', 'max:255'],
+            'status' => [$request->isMethod('POST') ? 'sometimes' : 'required', Rule::in(Program::STATUSES)],
+            'organization_id' => ['missing'],
+            'created_by' => ['missing'],
+            'is_template' => ['missing'],
+            'public_token' => ['missing'],
+        ]);
+    }
+}

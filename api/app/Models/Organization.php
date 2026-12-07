@@ -29,6 +29,12 @@ class Organization extends Model
         return $this->hasMany(Person::class);
     }
 
+    /** @return HasMany<Program, $this> */
+    public function programs(): HasMany
+    {
+        return $this->hasMany(Program::class);
+    }
+
     /** @return array<string, string> */
     protected function casts(): array
     {
