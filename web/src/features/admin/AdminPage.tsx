@@ -1,8 +1,12 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import AuthField from '../auth/AuthField'
+import { setAuthFormErrors } from '../auth/form-errors'
+import { registerSchema } from '../auth/register-schema'
 import { RecordList, RecordRow } from '../../components/RecordList'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, Navigate } from 'react-router-dom'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { client, session } from '../auth/session'
 import { errorMessage, write } from '../organizations/management'
 import type { Organization } from '../organizations/organization'
@@ -107,6 +111,24 @@ function AdminOrganizations() {
 }
 
 function AdminUsers() {
+  const cache = useQueryClient()
+  const { register, handleSubmit, reset, setError, formState: { errors, isSubmitting } } = useForm({
+    resolver: zodResolver(registerSchema),
+  })
+  const [created, setCreated] = useState(false)
+  const submit = handleSubmit(async (values) => {
+    setCreated(false)
+    try {
+      await write('post', adminPath + '/users', values)
+    } catch (error) {
+      setAuthFormErrors(error, ['name', 'email', 'password', 'password_confirmation'], setError)
+      return
+    }
+
+    reset()
+    setCreated(true)
+    await cache.invalidateQueries({ queryKey: ['admin', 'users'] })
+  })
   const [page, setPage] = useState(1)
   const users = useQuery({
     queryKey: ['admin', 'users', page],
@@ -116,7 +138,20 @@ function AdminUsers() {
 
   return (
     <section>
-      <h3>Usuários</h3>
+      <form noValidate onSubmit={submit}>
+        <fieldset className="admin-user-fields" disabled={isSubmitting}>
+          <legend>Cadastrar usuário</legend>
+          <AuthField label="Nome" field={register('name')} autoComplete="off" error={errors.name?.message} />
+          <AuthField label="E-mail" field={register('email')} type="email" autoComplete="off" error={errors.email?.message} />
+          <AuthField label="Senha" field={register('password')} type="password" autoComplete="new-password" error={errors.password?.message} />
+          <AuthField label="Confirme a senha" field={register('password_confirmation')} type="password" autoComplete="new-password"
+            error={errors.password_confirmation?.message} />
+          {errors.root && <p role="alert">{errors.root.message}</p>}
+          <button>{isSubmitting ? 'Cadastrando…' : 'Cadastrar usuário'}</button>
+        </fieldset>
+      </form>
+      {created && <p role="status">Usuário cadastrado.</p>}
+      <h2>Usuários cadastrados</h2>
       {users.isPending && <p role="status">Carregando usuários…</p>}
       {users.isError && <p role="alert">{errorMessage(users.error)}</p>}
       {users.data && (
@@ -137,13 +172,20 @@ function AdminUsers() {
 
 export default function AdminPage() {
   const { data: user } = useQuery(session)
+  const [params] = useSearchParams()
+  const usersTab = params.get('aba') === 'usuarios'
   if (!user?.is_super_admin) return <Navigate to="/painel" replace />
 
   return (
     <section>
       <header className="workspace-heading"><h1>Painel global</h1></header>
-      <div className="workspace-surface admin-surface"><AdminOrganizations /></div>
-      <div className="workspace-surface admin-surface"><AdminUsers /></div>
+      <nav className="admin-tabs" aria-label="Áreas do painel global">
+        <Link to="/admin" aria-current={!usersTab ? 'page' : undefined}>Instituições</Link>
+        <Link to="/admin?aba=usuarios" aria-current={usersTab ? 'page' : undefined}>Usuários</Link>
+      </nav>
+      <div className="workspace-surface admin-surface">
+        {usersTab ? <AdminUsers /> : <AdminOrganizations />}
+      </div>
     </section>
   )
 }

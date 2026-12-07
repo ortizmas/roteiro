@@ -72,4 +72,5 @@ Route::prefix('v1/admin')
         Route::patch('organizations/{organization}/suspend', [AdminController::class, 'suspend'])
             ->middleware(EnsureOrganizationAccess::class);
         Route::get('users', [AdminController::class, 'users']);
+        Route::post('users', [AuthController::class, 'register']);
     });
