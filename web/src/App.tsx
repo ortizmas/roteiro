@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BrowserRouter, Navigate, Route, Outlet, Routes, useMatch, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, Route, Outlet, Routes, useMatch, useNavigate } from 'react-router-dom'
+import AdminPage from './features/admin/AdminPage'
 import LoginPage from './features/auth/LoginPage'
 import RegisterPage from './features/auth/RegisterPage'
 import { authPath, client, csrf, session, status } from './features/auth/session'
@@ -30,6 +31,7 @@ function Panel() {
       await cache.cancelQueries(session)
       cache.setQueryData(session.queryKey, null)
       cache.removeQueries({ queryKey: ['organizations'] })
+      cache.removeQueries({ queryKey: ['admin'] })
     },
   })
 
@@ -65,6 +67,7 @@ function Panel() {
           </select>
         </p>
       ) : <p>Você não tem instituições vinculadas.</p>}
+      {current.data.is_super_admin && <p><Link to="/admin">Painel global</Link></p>}
       <Outlet />
       {logout.isError && <p role="alert">Não foi possível sair. Tente novamente.</p>}
     </>
@@ -82,6 +85,7 @@ export default function App() {
               <Route path="/cadastro" element={<RegisterPage />} />
             </Route>
             <Route element={<Panel />}>
+              <Route path="/admin" element={<AdminPage />} />
               <Route path="/painel" element={null} />
               <Route path="/o/:slug" element={<OrganizationPage />} />
             </Route>

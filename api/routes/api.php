@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\OrganizationMemberController;
 use App\Http\Middleware\EnsureOrganizationAccess;
+use App\Models\Organization;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -39,4 +41,14 @@ Route::prefix('v1/organizations/{organization}')
         Route::post('members', [OrganizationMemberController::class, 'store']);
         Route::patch('members/{user}', [OrganizationMemberController::class, 'update'])->whereNumber('user');
         Route::delete('members/{user}', [OrganizationMemberController::class, 'destroy'])->whereNumber('user');
+    });
+
+Route::prefix('v1/admin')
+    ->middleware(['auth:sanctum', 'can:create,'.Organization::class])
+    ->group(function (): void {
+        Route::get('organizations', [AdminController::class, 'organizations']);
+        Route::post('organizations', [OrganizationController::class, 'store']);
+        Route::patch('organizations/{organization}/suspend', [AdminController::class, 'suspend'])
+            ->middleware(EnsureOrganizationAccess::class);
+        Route::get('users', [AdminController::class, 'users']);
     });
