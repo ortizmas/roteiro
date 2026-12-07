@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { client, session, status } from '../auth/session'
 import OrganizationPrograms from '../programs/OrganizationPrograms'
 import OrganizationEditForm from './OrganizationEditForm'
@@ -10,6 +10,7 @@ import type { Organization } from './organization'
 
 export default function OrganizationPage() {
   const { slug } = useParams()
+  const [params] = useSearchParams()
   const { data: user } = useQuery(session)
   const detail = useQuery({
     queryKey: ['organizations', slug],
@@ -45,18 +46,45 @@ export default function OrganizationPage() {
   const canManage = user?.is_super_admin || (organization.active && role === 'admin')
   const canManagePeople = Boolean(canManage || (organization.active && role === 'editor'))
 
+  const pages = [
+    { id: 'programas', title: 'Programas', description: 'Organize a programação, os blocos e os responsáveis.' },
+    { id: 'pessoas', title: 'Pessoas', description: 'Consulte as pessoas cadastradas na instituição.' },
+    ...(canManage ? [
+      { id: 'membros', title: 'Membros', description: 'Gerencie os vínculos e papéis da equipe.' },
+      { id: 'configuracoes', title: 'Configurações', description: 'Atualize os dados da instituição.' },
+    ] : []),
+  ]
+  const page = pages.find((entry) => entry.id === params.get('area')) ?? pages[0]
+
   return (
-    <section>
-      <h2>{detail.data.name}</h2>
-      <p>{detail.data.active ? 'Instituição ativa' : 'Instituição suspensa'}</p>
-      {canManage && (
-        <>
-          <OrganizationEditForm key={organization.slug} organization={organization} />
-          <OrganizationMembers key={organization.slug} slug={organization.slug} />
-        </>
-      )}
-      <OrganizationPrograms key={organization.slug} slug={organization.slug} canEdit={canManagePeople} canDelete={Boolean(canManage)} />
-      <OrganizationPeople key={organization.slug} slug={organization.slug} canManage={canManagePeople} />
-    </section>
+    <div className="workspace-layout">
+      <aside className="workspace-sidebar">
+        <div className="workspace-institution">
+          <span className="workspace-monogram" aria-hidden="true">{organization.name.slice(0, 2).toUpperCase()}</span>
+          <div><strong>{organization.name}</strong><small>{organization.active ? 'Instituição ativa' : 'Instituição suspensa'}</small></div>
+        </div>
+        <nav aria-label="Áreas da instituição">
+          {pages.map((entry) => (
+            <Link key={entry.id} to={entry.id === 'programas' ? '?' : '?area=' + entry.id}
+              aria-current={page.id === entry.id ? 'page' : undefined}>
+              {entry.title}
+            </Link>
+          ))}
+        </nav>
+      </aside>
+      <section className="workspace-content" aria-labelledby="workspace-title">
+        <header className="workspace-heading">
+          <div className="workspace-breadcrumb"><Link to="/painel">Instituições</Link><span aria-hidden="true">/</span>{organization.name}</div>
+          <h1 id="workspace-title">{page.title}</h1>
+          <p>{page.description}</p>
+        </header>
+        <div className="workspace-surface" data-area={page.id}>
+          {page.id === 'programas' && <OrganizationPrograms key={organization.slug} slug={organization.slug} canEdit={canManagePeople} canDelete={Boolean(canManage)} />}
+          {page.id === 'pessoas' && <OrganizationPeople key={organization.slug} slug={organization.slug} canManage={canManagePeople} />}
+          {page.id === 'membros' && canManage && <OrganizationMembers key={organization.slug} slug={organization.slug} />}
+          {page.id === 'configuracoes' && canManage && <OrganizationEditForm key={organization.slug} organization={organization} />}
+        </div>
+      </section>
+    </div>
   )
 }

@@ -78,19 +78,30 @@ export default function OrganizationPrograms({ slug, canEdit, canDelete }: { slu
   const program = detail.data
   return <section style={{ overflowWrap: 'anywhere' }}>
     <h3>Programas</h3>
+    <div className="program-toolbar">
     <label>Filtrar por data <input type="date" value={date} onChange={(e) => { setDate(e.target.value); setPage(1) }} /></label>{' '}
     <label>Filtrar por status <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }}>
       <option value="">Todos</option>
       {Object.entries(programStatuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
     </select></label>{' '}
-    {canEdit && <button onClick={() => setEditor({ kind: 'program', url })}>Novo programa</button>}
+    {canEdit && <button className="workspace-primary" onClick={() => setEditor({ kind: 'program', url })}>Novo programa</button>}
+    </div>
     {list.isPending && <p role="status">Carregando programas…</p>}
     {list.isError && <p role="alert">{errorMessage(list.error)}</p>}
     {list.data && <>
-      {list.data.data.length === 0 && <p>Nenhum programa encontrado.</p>}
+      {list.data.data.length === 0 && <div className="program-empty">
+        <strong>{date || status ? 'Nenhum programa corresponde aos filtros' : 'Nenhum programa cadastrado'}</strong>
+        {date || status
+          ? <button onClick={() => { setDate(''); setStatus(''); setPage(1) }}>Limpar filtros</button>
+          : <p>{canEdit ? 'Crie um programa para começar a organizar a programação.' : 'Os programas da instituição aparecerão aqui.'}</p>}
+      </div>}
       <ul>{list.data.data.map((row) => <li key={row.id}>
         <button aria-pressed={id === row.id} onClick={() => { setId(row.id); setEditor(undefined); setFeedback(''); change.reset() }}>
-          {row.title} · {row.date} · {programStatuses[row.status as keyof typeof programStatuses]}
+          <strong>{row.title}</strong>
+          <span className="program-row-meta">
+            <time dateTime={row.date}>{row.date.split('-').reverse().join('/')}</time>
+            <span className="program-status" data-published={row.status === 'published'}>{programStatuses[row.status as keyof typeof programStatuses]}</span>
+          </span>
         </button>
       </li>)}</ul>
       {list.data.meta.last_page > 1 && <nav aria-label="Paginação de programas">
@@ -113,7 +124,7 @@ export default function OrganizationPrograms({ slug, canEdit, canDelete }: { slu
     {feedback && <p role="status">{feedback}</p>}
     {id !== undefined && detail.isPending && <p role="status">Carregando programa…</p>}
     {detail.isError && <p role="alert">{errorMessage(detail.error)}</p>}
-    {program && !detail.isError && <section>
+    {program && !detail.isError && <section className="program-detail">
       <h4>{program.title}</h4>
       <p>{program.date}{program.start_time && ' · ' + program.start_time}{program.location && ' · ' + program.location}</p>
       {canEdit && <>{actions('program', url + '/' + program.id, program)}
