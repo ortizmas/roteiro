@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+import ActionIcon from './ActionIcon'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { client } from '../auth/session'
@@ -57,22 +59,39 @@ export default function OrganizationPrograms({ slug, canEdit, canDelete }: { slu
     }
   }
   function actions(kind: Editor['kind'], path: string, record: Program | Section | Item) {
+    const label = kind === 'program' ? 'programa' : kind === 'section' ? 'bloco' : 'item'
     return <>
-      <button disabled={change.isPending} onClick={() => setEditor({ kind, url: path, record })}>Editar {kind === 'program' ? 'programa' : kind === 'section' ? 'bloco' : 'item'}</button>{' '}
-      {(kind !== 'program' || canDelete) && <button disabled={change.isPending} onClick={() => remove(path)}>Excluir</button>}
+      <button type="button" className="program-icon-button" aria-label={`Editar ${label}: ${record.title}`} title={`Editar ${label}`}
+        disabled={change.isPending} onClick={() => setEditor({ kind, url: path, record })}><ActionIcon name="edit" /></button>
+      {(kind !== 'program' || canDelete) && <button type="button" className="program-icon-button program-delete"
+        aria-label={`Excluir ${label}: ${record.title}`} title={`Excluir ${label}`}
+        disabled={change.isPending} onClick={() => remove(path)}><ActionIcon name="delete" /></button>}
     </>
   }
-  function renderItem(item: Item, section: Section) {
+  function renderItem(item: Item, section: Section, controls: ReactNode) {
     const itemsUrl = base + '/sections/' + section.id + '/items'
     return <>
-      <p><strong>{item.title}</strong> · {itemStatuses[item.status as keyof typeof itemStatuses]}
-        {item.start_time && ' · ' + item.start_time}{item.duration_minutes && ' · ' + item.duration_minutes + ' min'}</p>
-      {item.notes && <p>{item.notes}</p>}
-      {item.people.length > 0 && <p>Responsáveis: {item.people.map((person) => person.name).join(', ')}</p>}
-      {canEdit && actions('item', base + '/items/' + item.id, item)}
-      {canEdit && item.subitems && <button onClick={() => setEditor({ kind: 'item', url: itemsUrl, parentId: item.id })}>Adicionar subitem</button>}
+      <div className="program-item-row">
+        <div className="program-item-summary">
+          {item.start_time && <time>{item.start_time}</time>}
+          <strong>{item.title}</strong>
+          <span className="ui-badge" data-tone={item.status === 'confirmed' ? 'success' : 'neutral'}>
+            {itemStatuses[item.status as keyof typeof itemStatuses]}
+          </span>
+          {item.duration_minutes && <span>{item.duration_minutes} min</span>}
+          {item.people.length > 0 && <span>{item.people.map((person) => person.name).join(', ')}</span>}
+        </div>
+        {canEdit && <div className="program-row-actions">
+          {controls}
+          {actions('item', base + '/items/' + item.id, item)}
+          {item.subitems && <button type="button" className="program-icon-button" title="Adicionar subitem"
+            aria-label={`Adicionar subitem: ${item.title}`} disabled={change.isPending}
+            onClick={() => setEditor({ kind: 'item', url: itemsUrl, parentId: item.id })}><ActionIcon name="add" /></button>}
+        </div>}
+      </div>
+      {item.notes && <details className="program-item-notes"><summary>Observações</summary><p>{item.notes}</p></details>}
       {item.subitems && item.subitems.length > 0 && <SortableList rows={item.subitems} enabled={canEdit && !change.isPending}
-        onOrder={reorder(itemsUrl + '/reorder', item.id)} render={(child) => renderItem(child, section)} />}
+        onOrder={reorder(itemsUrl + '/reorder', item.id)} render={(child, childControls) => renderItem(child, section, childControls)} />}
     </>
   }
   const program = detail.data
@@ -137,13 +156,13 @@ export default function OrganizationPrograms({ slug, canEdit, canDelete }: { slu
         <button onClick={() => setEditor({ kind: 'section', url: url + '/' + program.id + '/sections' })}>Adicionar bloco</button>
       </>}
       <SortableList rows={program.sections} enabled={canEdit && !change.isPending}
-        onOrder={reorder(url + '/' + program.id + '/sections/reorder')} render={(section) => <>
-          <h5>{section.title}</h5>
-          {canEdit && <>{actions('section', base + '/sections/' + section.id, section)}
+        onOrder={reorder(url + '/' + program.id + '/sections/reorder')} render={(section, controls) => <>
+          <div className="program-item-row"><h5>{section.title}</h5>
+          {canEdit && <div className="program-row-actions">{controls}{actions('section', base + '/sections/' + section.id, section)}
             <button onClick={() => setEditor({ kind: 'item', url: base + '/sections/' + section.id + '/items' })}>Adicionar itens</button>
-          </>}
+          </div>}</div>
           <SortableList rows={section.items} enabled={canEdit && !change.isPending}
-            onOrder={reorder(base + '/sections/' + section.id + '/items/reorder')} render={(item) => renderItem(item, section)} />
+            onOrder={reorder(base + '/sections/' + section.id + '/items/reorder')} render={(item, itemControls) => renderItem(item, section, itemControls)} />
         </>} />
     </section>}
     </div>

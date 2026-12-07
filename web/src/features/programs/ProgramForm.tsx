@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRef, useState, type FormEvent } from 'react'
+import { useId, useRef, useState, type FormEvent } from 'react'
 import { client } from '../auth/session'
 import { errorMessage, write } from '../organizations/management'
 
@@ -14,7 +14,7 @@ const fields: Record<'program' | 'section' | 'item', Field[]> = {
     { name: 'location', label: 'Local' }, { name: 'status', label: 'Status', options: programStatuses }],
   section: [title],
   item: [title, start, { name: 'duration_minutes', label: 'Duração em minutos', type: 'number' },
-    { name: 'notes', label: 'Observações' }, { name: 'status', label: 'Status', options: itemStatuses }],
+    { name: 'status', label: 'Status', options: itemStatuses }, { name: 'notes', label: 'Observações' }],
 }
 
 export default function ProgramForm({ kind, method, url, record, parentId, peopleUrl, label, onSaved, onCancel }: {
@@ -24,6 +24,7 @@ export default function ProgramForm({ kind, method, url, record, parentId, peopl
 }) {
   const batch = kind === 'item' && method === 'post'
   const cache = useQueryClient()
+  const notesId = useId()
   const nextRow = useRef(1)
   const [rows, setRows] = useState([0])
   const [selected, setSelected] = useState<Record<number, number[]>>(() => ({
@@ -31,7 +32,6 @@ export default function ProgramForm({ kind, method, url, record, parentId, peopl
   }))
   const [newPersonRow, setNewPersonRow] = useState<number>()
   const [personName, setPersonName] = useState('')
-  const [personPhone, setPersonPhone] = useState('')
   const people = useQuery({
     queryKey: ['program-people', peopleUrl],
     enabled: Boolean(peopleUrl),
@@ -50,8 +50,8 @@ export default function ProgramForm({ kind, method, url, record, parentId, peopl
     },
   })
   const createPerson = useMutation({
-    mutationFn: ({ name, phone }: { row: number; name: string; phone: string }) =>
-      write('post', peopleUrl!, { name, phone: phone || null }),
+    mutationFn: ({ name }: { row: number; name: string }) =>
+      write('post', peopleUrl!, { name }),
     onSuccess: async ({ data }: { data: { data: Person } }, { row }) => {
       await cache.cancelQueries({ queryKey: ['program-people', peopleUrl] })
       cache.setQueryData<Person[]>(['program-people', peopleUrl], (current) => [...(current ?? []), data.data])
@@ -80,11 +80,25 @@ export default function ProgramForm({ kind, method, url, record, parentId, peopl
   return <form onSubmit={submit}>
     {rows.map((row, index) => {
       const fieldError = (field: string) => errorMessage(save.error, batch ? `items.${index}.${field}` : field)
-      return <fieldset key={row} disabled={save.isPending || createPerson.isPending}>
+      return <fieldset className={kind === 'item' ? 'program-item-fields' : undefined} key={row} disabled={save.isPending || createPerson.isPending}>
         <legend>{batch ? `${parentId === undefined ? 'Item' : 'Subitem'} ${index + 1}` : label}</legend>
         {fields[kind].map((field) => {
           const value = record?.[field.name as keyof typeof record]
           const name = row + '-' + field.name
+          if (field.name === 'notes') {
+            const popupId = notesId + '-' + row
+            return <div key={field.name} className="program-item-notes-field">
+              <span className="program-field-label">Observações</span>
+              <button type="button" popoverTarget={popupId}>Editar observações</button>
+              {fieldError(field.name) && <p role="alert">{fieldError(field.name)}</p>}
+              <div className="program-notes-popup" popover="auto" id={popupId}>
+                <label>Observações do item
+                  <textarea name={name} rows={5} maxLength={16000} defaultValue={value ?? ''} />
+                </label>
+                <button type="button" popoverTarget={popupId} popoverTargetAction="hide">Concluir</button>
+              </div>
+            </div>
+          }
           return <div key={field.name}>
             <label>{field.label}{' '}
               {field.options ? <select name={name} defaultValue={value ?? Object.keys(field.options)[0]}>
@@ -95,11 +109,11 @@ export default function ProgramForm({ kind, method, url, record, parentId, peopl
             {fieldError(field.name) && <p role="alert">{fieldError(field.name)}</p>}
           </div>
         })}
-        {peopleUrl && <div>
+        {peopleUrl && <div className="program-item-people-field">
           {people.isPending && <p role="status">Carregando responsáveis…</p>}
           {people.isError && <p role="alert">{errorMessage(people.error)} <button type="button" onClick={() => void people.refetch()}>Tentar novamente</button></p>}
           {people.data && <label>Responsáveis{' '}
-            <select multiple value={(selected[row] ?? []).map(String)} onChange={(event) => {
+            <select multiple size={2} value={(selected[row] ?? []).map(String)} onChange={(event) => {
               const ids = Array.from(event.target.selectedOptions, (option) => Number(option.value))
               setSelected((current) => ({ ...current, [row]: ids }))
             }}>
@@ -110,15 +124,13 @@ export default function ProgramForm({ kind, method, url, record, parentId, peopl
             && <p key={id} role="alert">{fieldError('person_ids.' + index)}</p>)}
           {newPersonRow === row ? <div>
             <label>Nome do responsável <input maxLength={255} value={personName} onChange={(event) => setPersonName(event.target.value)} /></label>
-            <label>Telefone (opcional) <input type="tel" maxLength={50} value={personPhone} onChange={(event) => setPersonPhone(event.target.value)} /></label>
-            {createPerson.isError && <p role="alert">{errorMessage(createPerson.error, 'name') ?? errorMessage(createPerson.error, 'phone') ?? errorMessage(createPerson.error)}</p>}
+            {createPerson.isError && <p role="alert">{errorMessage(createPerson.error, 'name') ?? errorMessage(createPerson.error)}</p>}
             <button type="button" disabled={!personName.trim() || !people.isSuccess}
-              onClick={() => createPerson.mutate({ row, name: personName.trim(), phone: personPhone.trim() })}>Cadastrar e selecionar</button>
+              onClick={() => createPerson.mutate({ row, name: personName.trim() })}>Cadastrar e selecionar</button>
             <button type="button" onClick={() => setNewPersonRow(undefined)}>Cancelar cadastro</button>
           </div> : <button type="button" disabled={newPersonRow !== undefined} onClick={() => {
             createPerson.reset()
             setPersonName('')
-            setPersonPhone('')
             setNewPersonRow(row)
           }}>Novo responsável</button>}
         </div>}

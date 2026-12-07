@@ -1,10 +1,11 @@
+import ActionIcon from './ActionIcon'
 import { useRef, type ReactNode } from 'react'
 
 export default function SortableList<T extends { id: number }>({ rows, enabled, onOrder, render }: {
   rows: T[]
   enabled: boolean
   onOrder: (ids: number[], expected: number[]) => void
-  render: (row: T) => ReactNode
+  render: (row: T, controls: ReactNode) => ReactNode
 }) {
   const dragged = useRef<number | null>(null)
   function move(from: number, to: number) {
@@ -30,16 +31,15 @@ export default function SortableList<T extends { id: number }>({ rows, enabled, 
         move(rows.findIndex((entry) => entry.id === dragged.current), index)
         dragged.current = null
       }}>
-      {enabled && rows.length > 1 && <div>
-        <span draggable onDragStart={(event) => {
+      {render(row, enabled && rows.length > 1 && <span className="program-sort-actions">
+        <span draggable title="Arrastar para reordenar" onDragStart={(event) => {
           dragged.current = row.id
           event.dataTransfer.setData('text/plain', String(row.id))
           event.dataTransfer.effectAllowed = 'move'
-        }} onDragEnd={() => { dragged.current = null }}>Arrastar</span>{' '}
-        <button disabled={index === 0} onClick={() => move(index, index - 1)}>Subir</button>{' '}
-        <button disabled={index === rows.length - 1} onClick={() => move(index, index + 1)}>Descer</button>
-      </div>}
-      {render(row)}
+        }} onDragEnd={() => { dragged.current = null }}><ActionIcon name="grip" /></span>{' '}
+        <button type="button" className="program-icon-button" aria-label="Subir" title="Subir" disabled={index === 0} onClick={() => move(index, index - 1)}><ActionIcon name="up" /></button>{' '}
+        <button type="button" className="program-icon-button" aria-label="Descer" title="Descer" disabled={index === rows.length - 1} onClick={() => move(index, index + 1)}><ActionIcon name="down" /></button>
+      </span>)}
     </li>)}
   </ol>
 }
