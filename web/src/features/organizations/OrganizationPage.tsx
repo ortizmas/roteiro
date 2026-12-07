@@ -1,15 +1,19 @@
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router-dom'
-import { client, status } from '../auth/session'
+import { client, session, status } from '../auth/session'
+import OrganizationEditForm from './OrganizationEditForm'
+import OrganizationMembers from './OrganizationMembers'
+import { organizationPath } from './management'
 import type { Organization } from './organization'
 
 export default function OrganizationPage() {
   const { slug } = useParams()
+  const { data: user } = useQuery(session)
   const detail = useQuery({
     queryKey: ['organizations', slug],
     queryFn: async ({ signal }) => {
       const response = await client.get<{ data: Organization }>(
-        '/api/v1/organizations/' + encodeURIComponent(slug ?? ''),
+        organizationPath(slug ?? ''),
         { signal },
       )
       return response.data.data
@@ -34,10 +38,20 @@ export default function OrganizationPage() {
     )
   }
 
+  const organization = detail.data
+  const canManage = user?.is_super_admin || (organization.active
+    && user?.organizations.some((item) => item.id === organization.id && item.role === 'admin'))
+
   return (
     <section>
       <h2>{detail.data.name}</h2>
       <p>{detail.data.active ? 'Instituição ativa' : 'Instituição suspensa'}</p>
+      {canManage && (
+        <>
+          <OrganizationEditForm key={organization.slug} organization={organization} />
+          <OrganizationMembers key={organization.slug} slug={organization.slug} />
+        </>
+      )}
     </section>
   )
 }
