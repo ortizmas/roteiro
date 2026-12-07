@@ -4,7 +4,7 @@ import { lazy, Suspense } from 'react'
 import LoginPage from './features/auth/LoginPage'
 import RegisterPage from './features/auth/RegisterPage'
 import { authPath, client, csrf, session, status } from './features/auth/session'
-import { RecordList, RecordRow } from './components/RecordList'
+import InstitutionCard from './features/organizations/InstitutionCard'
 import WorkspaceNavigation from './components/WorkspaceNavigation'
 import './workspace.css'
 
@@ -117,14 +117,12 @@ function Institutions() {
       <h1>Instituições</h1>
       <p>Selecione uma instituição para acessar seus programas e sua equipe.</p>
     </header>
-    <section className="workspace-surface" aria-label="Instituições vinculadas">
+    <section aria-label="Instituições vinculadas">
       {data?.organizations.length ? (
-        <RecordList>{data.organizations.map((item) => (
-          <RecordRow key={item.id} title={<Link to={'/o/' + encodeURIComponent(item.slug)}>{item.name}</Link>}
-            detail={item.slug}
-            actions={<span className="ui-badge" data-tone={item.active ? 'success' : 'neutral'}>{item.active ? 'Ativa' : 'Suspensa'}</span>} />
-        ))}</RecordList>
-      ) : <p>Você não tem instituições vinculadas.</p>}
+        <ul className="institution-grid">{data.organizations.map((item) => (
+          <li key={item.id}><InstitutionCard organization={item} /></li>
+        ))}</ul>
+      ) : <p className="workspace-surface">Você não tem instituições vinculadas.</p>}
     </section>
   </>
 }
