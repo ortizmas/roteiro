@@ -24,6 +24,7 @@ class AdminPanelTest extends TestCase
         $this->actingAs($member, 'web');
         $this->getJson('/api/v1/admin/users')->assertForbidden();
         $this->postJson('/api/v1/admin/users', [])->assertForbidden();
+        $this->patchJson("/api/v1/admin/users/{$member->id}", [])->assertForbidden();
         $this->getJson('/api/v1/admin/organizations')->assertForbidden();
         $this->postJson('/api/v1/admin/organizations', [])->assertForbidden();
         $this->patchJson($url, ['active' => false])->assertForbidden();
@@ -72,5 +73,26 @@ class AdminPanelTest extends TestCase
             ->assertJsonMissingPath('data.password');
         $this->postJson('/api/v1/admin/users', $data)->assertUnprocessable()->assertJsonValidationErrors('email');
         $this->getJson('/api/v1/auth/me')->assertOk()->assertJsonPath('data.id', $admin->id);
+    }
+
+    public function test_super_admin_can_update_and_assign_a_user_to_an_organization(): void
+    {
+        $organization = Organization::factory()->create();
+        $user = User::factory()->create();
+        $admin = User::factory()->create(['is_super_admin' => true]);
+        $this->actingAs($admin, 'web');
+
+        $url = "/api/v1/admin/users/{$user->id}";
+        $this->patchJson($url, ['name' => 'Atualizado', 'email' => $admin->email])
+            ->assertUnprocessable()->assertJsonValidationErrors('email');
+        $this->patchJson($url, ['name' => 'Atualizado', 'email' => $user->email, 'is_super_admin' => true])
+            ->assertOk()->assertJsonPath('data.name', 'Atualizado')->assertJsonPath('data.is_super_admin', false);
+
+        $this->postJson("/api/v1/organizations/{$organization->slug}/members", [
+            'user_id' => $user->id, 'role' => 'editor',
+        ])->assertCreated()->assertJsonPath('data.role', 'editor');
+        $this->assertDatabaseHas('organization_user', [
+            'organization_id' => $organization->id, 'user_id' => $user->id, 'role' => 'editor',
+        ]);
     }
 }

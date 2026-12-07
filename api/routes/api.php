@@ -73,4 +73,5 @@ Route::prefix('v1/admin')
             ->middleware(EnsureOrganizationAccess::class);
         Route::get('users', [AdminController::class, 'users']);
         Route::post('users', [AuthController::class, 'register']);
+        Route::patch('users/{user}', [AdminController::class, 'updateUser'])->whereNumber('user');
     });

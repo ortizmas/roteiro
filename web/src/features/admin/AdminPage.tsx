@@ -1,3 +1,4 @@
+import AdminUserEditor from './AdminUserEditor'
 import { zodResolver } from '@hookform/resolvers/zod'
 import AuthField from '../auth/AuthField'
 import { setAuthFormErrors } from '../auth/form-errors'
@@ -111,6 +112,7 @@ function AdminOrganizations() {
 }
 
 function AdminUsers() {
+  const [editing, setEditing] = useState<User>()
   const cache = useQueryClient()
   const { register, handleSubmit, reset, setError, formState: { errors, isSubmitting } } = useForm({
     resolver: zodResolver(registerSchema),
@@ -151,6 +153,7 @@ function AdminUsers() {
         </fieldset>
       </form>
       {created && <p role="status">Usuário cadastrado.</p>}
+      {editing && <AdminUserEditor key={editing.id} user={editing} onClose={() => setEditing(undefined)} />}
       <h2>Usuários cadastrados</h2>
       {users.isPending && <p role="status">Carregando usuários…</p>}
       {users.isError && <p role="alert">{errorMessage(users.error)}</p>}
@@ -160,7 +163,10 @@ function AdminUsers() {
           <RecordList>
             {users.data.data.map((user) => (
               <RecordRow key={user.id} title={user.name} detail={user.email}
-                actions={user.is_super_admin && <span className="ui-badge">Super admin</span>} />
+                actions={<>
+                  {user.is_super_admin && <span className="ui-badge">Super admin</span>}
+                  <button type="button" onClick={() => setEditing(user)}>Editar</button>
+                </>} />
             ))}
           </RecordList>
           <Pagination page={page} last={users.data.meta.last_page} setPage={setPage} />
