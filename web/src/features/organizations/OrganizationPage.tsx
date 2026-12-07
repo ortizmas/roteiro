@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import WorkspaceNavigation from '../../components/WorkspaceNavigation'
 import { client, session, status } from '../auth/session'
 import OrganizationPrograms from '../programs/OrganizationPrograms'
 import OrganizationEditForm from './OrganizationEditForm'
@@ -58,20 +59,23 @@ export default function OrganizationPage() {
 
   return (
     <div className="workspace-layout">
-      <aside className="workspace-sidebar">
+      <WorkspaceNavigation>
+        <Link to="/painel" className="workspace-back">← Instituições</Link>
         <div className="workspace-institution">
           <span className="workspace-monogram" aria-hidden="true">{organization.name.slice(0, 2).toUpperCase()}</span>
           <div><strong>{organization.name}</strong><small>{organization.active ? 'Instituição ativa' : 'Instituição suspensa'}</small></div>
         </div>
         <nav aria-label="Áreas da instituição">
+          <span className="workspace-nav-label">Navegação institucional</span>
           {pages.map((entry) => (
             <Link key={entry.id} to={entry.id === 'programas' ? '?' : '?area=' + entry.id}
               aria-current={page.id === entry.id ? 'page' : undefined}>
+              <span className="workspace-nav-mark" data-section={entry.id} aria-hidden="true" />
               {entry.title}
             </Link>
           ))}
         </nav>
-      </aside>
+      </WorkspaceNavigation>
       <section className="workspace-content" aria-labelledby="workspace-title">
         <header className="workspace-heading">
           <div className="workspace-breadcrumb"><Link to="/painel">Instituições</Link><span aria-hidden="true">/</span>{organization.name}</div>

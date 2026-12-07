@@ -1,25 +1,67 @@
-:root {
-  font-family: system-ui, sans-serif;
-  color: #182827;
-  background: #edf3f1;
-}
+@import './design-tokens.css';
 
-body { margin: 0; padding: 24px; }
-main {
-  box-sizing: border-box;
-  width: min(100%, 28rem);
-  margin: clamp(1rem, 9vh, 6rem) auto;
-  padding: clamp(1rem, 5vw, 2rem);
-  background: white;
-  border: 1px solid #d4e3de;
-  border-radius: 16px;
-}
+:root { font: 400 15px/1.5 var(--font-ui); color: var(--ink); background: var(--canvas); }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; overflow-wrap: anywhere; }
+a { color: var(--accent); text-underline-offset: 3px; }
+:where(a, button, input, select, textarea):focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+h1, h2, h3, h4, h5 { line-height: 1.2; letter-spacing: -.025em; }
 h1 { margin-top: 0; }
-form, form > div { display: grid; gap: 8px; }
-form { gap: 16px; margin-bottom: 20px; }
-input, button { padding: 10px 12px; border-radius: 6px; font: inherit; }
-input { min-width: 0; border: 1px solid #758e86; }
-button { background: #185748; color: white; border: 1px solid transparent; cursor: pointer; }
-button:disabled { opacity: .65; cursor: wait; }
-a { color: #185748; }
-[role="alert"] { color: #9b2020; margin: 0; }
+form, form > div { display: grid; gap: var(--space-2); }
+form { gap: var(--space-4); margin-bottom: var(--space-4); }
+:where(input, select, textarea, button) {
+  min-width: 0;
+  min-height: 44px;
+  max-width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--input);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+button { border-color: var(--line); cursor: pointer; font-weight: 600; }
+button:hover:not(:disabled) { background: var(--secondary); border-color: var(--input); }
+button:disabled { opacity: .55; cursor: default; }
+.ui-primary, form button:not([type="button"]), .workspace-primary { color: white; background: var(--accent); border-color: var(--accent); }
+.ui-primary:hover:not(:disabled), form button:not([type="button"]):hover:not(:disabled), .workspace-primary:hover:not(:disabled) { background: var(--accent-hover); }
+[role="alert"] { color: var(--destructive); margin: 0; }
+
+.auth-shell { min-height: 100dvh; display: grid; place-items: center; padding: var(--space-4); }
+.auth-surface {
+  width: min(100%, 28rem);
+  padding: clamp(20px, 5vw, 36px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-surface);
+  background: var(--surface);
+  box-shadow: var(--shadow-surface);
+}
+.auth-surface .workspace-brand { margin-bottom: var(--space-6); }
+.auth-surface input { width: 100%; }
+.auth-surface label { font-weight: 600; }
+
+.auth-shell { grid-template-columns: minmax(240px, 2fr) minmax(0, 3fr); padding: 0; place-items: stretch; }
+.auth-brand-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(24px, 5vw, 72px);
+  background: var(--sidebar);
+  color: white;
+}
+.auth-brand-panel a.workspace-brand { color: white; align-self: start; }
+.auth-brand-copy { max-width: 32rem; margin: 40px 0; }
+.auth-brand-copy p { color: #c5cfe3; }
+.auth-brand-copy strong { display: block; font-size: clamp(2rem, 4vw, 4rem); line-height: 1.05; letter-spacing: -.055em; }
+.auth-main { display: grid; place-items: center; min-width: 0; padding: clamp(16px, 5vw, 56px); }
+.auth-surface h1 { font-size: clamp(25px, 4vw, 34px); margin-bottom: var(--space-6); }
+.auth-surface [role="status"] { color: var(--success); background: var(--success-surface); padding: var(--space-3); border-radius: var(--radius-control); }
+.ui-badge { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; background: var(--secondary); color: var(--muted); font-size: 12px; font-weight: 650; }
+.ui-badge[data-tone="success"] { background: var(--success-surface); color: var(--success); }
+
+@media (max-width: 700px) {
+  .auth-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .auth-brand-panel { padding: var(--space-4); }
+  .auth-brand-copy { display: none; }
+  .auth-main { align-items: start; padding-top: var(--space-6); }
+}

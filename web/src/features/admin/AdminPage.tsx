@@ -1,3 +1,4 @@
+import { RecordList, RecordRow } from '../../components/RecordList'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -59,7 +60,7 @@ function AdminOrganizations() {
     <section>
       <h3>Instituições</h3>
       <form onSubmit={handleSubmit((values) => create.mutate(values))}>
-        <fieldset disabled={create.isPending}>
+        <fieldset className="admin-create-fields" disabled={create.isPending}>
           <legend>Criar instituição</legend>
           <label>Nome <input required maxLength={255} {...register('name')} /></label>
           {errorMessage(create.error, 'name') && <p role="alert">{errorMessage(create.error, 'name')}</p>}
@@ -83,17 +84,21 @@ function AdminOrganizations() {
       {organizations.data && (
         <>
           {organizations.data.data.length === 0 && <p>Nenhuma instituição cadastrada.</p>}
-          <ul>
+          <RecordList>
             {organizations.data.data.map((organization) => (
-              <li key={organization.id}>
-                <Link to={'/o/' + encodeURIComponent(organization.slug)}>{organization.name}</Link>
-                {' · '}{organization.active ? 'Ativa' : 'Suspensa'}{' '}
-                <button disabled={suspend.isPending} onClick={() => suspend.mutate(organization)}>
-                  {organization.active ? 'Suspender' : 'Reativar'}
-                </button>
-              </li>
+              <RecordRow key={organization.id}
+                title={<Link to={'/o/' + encodeURIComponent(organization.slug)}>{organization.name}</Link>}
+                detail={organization.slug}
+                actions={<>
+                  <span className="ui-badge" data-tone={organization.active ? 'success' : 'neutral'}>
+                    {organization.active ? 'Ativa' : 'Suspensa'}
+                  </span>
+                  <button disabled={suspend.isPending} onClick={() => suspend.mutate(organization)}>
+                    {organization.active ? 'Suspender' : 'Reativar'}
+                  </button>
+                </>} />
             ))}
-          </ul>
+          </RecordList>
           <Pagination page={page} last={organizations.data.meta.last_page} setPage={setPage} />
         </>
       )}
@@ -117,11 +122,12 @@ function AdminUsers() {
       {users.data && (
         <>
           {users.data.data.length === 0 && <p>Nenhum usuário cadastrado.</p>}
-          <ul>
+          <RecordList>
             {users.data.data.map((user) => (
-              <li key={user.id}>{user.name} ({user.email}){user.is_super_admin && ' · Super admin'}</li>
+              <RecordRow key={user.id} title={user.name} detail={user.email}
+                actions={user.is_super_admin && <span className="ui-badge">Super admin</span>} />
             ))}
-          </ul>
+          </RecordList>
           <Pagination page={page} last={users.data.meta.last_page} setPage={setPage} />
         </>
       )}
@@ -135,9 +141,9 @@ export default function AdminPage() {
 
   return (
     <section>
-      <h2>Painel global</h2>
-      <AdminOrganizations />
-      <AdminUsers />
+      <header className="workspace-heading"><h1>Painel global</h1></header>
+      <div className="workspace-surface admin-surface"><AdminOrganizations /></div>
+      <div className="workspace-surface admin-surface"><AdminUsers /></div>
     </section>
   )
 }

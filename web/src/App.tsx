@@ -1,18 +1,33 @@
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BrowserRouter, Link, Navigate, Route, Outlet, Routes, useMatch, useNavigate, useLocation } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, Route, Outlet, Routes, useMatch, useNavigate, NavLink } from 'react-router-dom'
 import { lazy, Suspense } from 'react'
 import LoginPage from './features/auth/LoginPage'
 import RegisterPage from './features/auth/RegisterPage'
 import { authPath, client, csrf, session, status } from './features/auth/session'
+import { RecordList, RecordRow } from './components/RecordList'
+import WorkspaceNavigation from './components/WorkspaceNavigation'
 import './workspace.css'
-import OrganizationPage from './features/organizations/OrganizationPage'
 
+const OrganizationPage = lazy(() => import('./features/organizations/OrganizationPage'))
 const AdminPage = lazy(() => import('./features/admin/AdminPage'))
 const queryClient = new QueryClient()
 
 function GuestRoutes() {
   const { data } = useQuery(session)
-  return data ? <Navigate to="/painel" replace /> : <Outlet />
+  return data ? <Navigate to="/painel" replace /> : (
+    <main className="auth-shell">
+      <aside className="auth-brand-panel">
+        <Link to="/login" className="workspace-brand"><span aria-hidden="true">R</span>Roteiro</Link>
+        <div className="auth-brand-copy">
+          <p>Programação institucional</p>
+          <strong>Organize programas e equipes em um só lugar.</strong>
+        </div>
+      </aside>
+      <div className="auth-main">
+        <div className="auth-surface"><Outlet /></div>
+      </div>
+    </main>
+  )
 }
 
 function Panel() {
@@ -50,7 +65,7 @@ function Panel() {
   const { organizations } = current.data
   const slug = match?.params.slug
 
-  if (match) return (
+  return (
     <main className="workspace">
       <header className="workspace-top">
         <Link to="/painel" className="workspace-brand"><span aria-hidden="true">R</span>Roteiro</Link>
@@ -60,66 +75,76 @@ function Panel() {
             <option value="" disabled>Trocar instituição</option>
             {organizations.map((item) => <option key={item.id} value={item.slug}>{item.name}</option>)}
           </select>}
-          {current.data.is_super_admin && <Link to="/admin">Painel global</Link>}
-          <span className="workspace-user" title={current.data.email}>{current.data.name}</span>
-          <button disabled={logout.isPending} onClick={() => logout.mutate()}>Sair</button>
+          {current.data.is_super_admin && <Link to="/admin" className="workspace-admin-link">Painel global</Link>}
+          <details className="workspace-profile">
+            <summary aria-label="Menu da conta">
+              <span className="workspace-avatar" aria-hidden="true">
+                {current.data.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('') || 'R'}
+              </span>
+            </summary>
+            <div className="workspace-profile-panel">
+              <strong>{current.data.name}</strong>
+              <small>{current.data.email}</small>
+              <button disabled={logout.isPending} onClick={() => logout.mutate()}>Sair</button>
+            </div>
+          </details>
         </div>
       </header>
       {logout.isError && <p role="alert">Não foi possível sair. Tente novamente.</p>}
-      <Outlet />
+      {match ? <Outlet /> : (
+        <div className="workspace-layout">
+          <WorkspaceNavigation>
+            <nav aria-label="Navegação principal">
+              <span className="workspace-nav-label">Área de trabalho</span>
+              <NavLink to="/painel">Instituições</NavLink>
+              {current.data.is_super_admin && <NavLink to="/admin">Painel global</NavLink>}
+            </nav>
+          </WorkspaceNavigation>
+          <div className="workspace-content">
+            <Outlet />
+          </div>
+        </div>
+      )}
     </main>
-  )
-
-  return (
-    <>
-      <h1>Olá, {current.data.name}</h1>
-      <p>{current.data.email}</p>
-      <button disabled={logout.isPending} onClick={() => logout.mutate()}>Sair</button>
-      {organizations.length > 0 ? (
-        <p>
-          <label htmlFor="organization">Instituição</label>{' '}
-          <select
-            id="organization"
-            value={organizations.some((organization) => organization.slug === slug) ? slug : ''}
-            onChange={(event) => navigate('/o/' + encodeURIComponent(event.target.value))}
-          >
-            <option value="" disabled>Selecione uma instituição</option>
-            {organizations.map((organization) => (
-              <option key={organization.id} value={organization.slug}>{organization.name}</option>
-            ))}
-          </select>
-        </p>
-      ) : <p>Você não tem instituições vinculadas.</p>}
-      {current.data.is_super_admin && <p><Link to="/admin">Painel global</Link></p>}
-      <Outlet />
-      {logout.isError && <p role="alert">Não foi possível sair. Tente novamente.</p>}
-    </>
   )
 }
 
-function RouteFrame({ children }: { children: React.ReactNode }) {
-  const { pathname } = useLocation()
-  return /^\/o\/[^/]+\/?$/.test(pathname) ? children : <main>{children}</main>
+function Institutions() {
+  const { data } = useQuery(session)
+
+  return <>
+    <header className="workspace-heading">
+      <h1>Instituições</h1>
+      <p>Selecione uma instituição para acessar seus programas e sua equipe.</p>
+    </header>
+    <section className="workspace-surface" aria-label="Instituições vinculadas">
+      {data?.organizations.length ? (
+        <RecordList>{data.organizations.map((item) => (
+          <RecordRow key={item.id} title={<Link to={'/o/' + encodeURIComponent(item.slug)}>{item.name}</Link>}
+            detail={item.slug}
+            actions={<span className="ui-badge" data-tone={item.active ? 'success' : 'neutral'}>{item.active ? 'Ativa' : 'Suspensa'}</span>} />
+        ))}</RecordList>
+      ) : <p>Você não tem instituições vinculadas.</p>}
+    </section>
+  </>
 }
 
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <RouteFrame>
-          <Routes>
-            <Route element={<GuestRoutes />}>
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/cadastro" element={<RegisterPage />} />
-            </Route>
-            <Route element={<Panel />}>
-              <Route path="/admin" element={<Suspense fallback={<p role="status">Carregando painel global…</p>}><AdminPage /></Suspense>} />
-              <Route path="/painel" element={null} />
-              <Route path="/o/:slug" element={<OrganizationPage />} />
-            </Route>
-            <Route path="*" element={<Navigate to="/painel" replace />} />
-          </Routes>
-        </RouteFrame>
+        <Routes>
+          <Route element={<GuestRoutes />}>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/cadastro" element={<RegisterPage />} />
+          </Route>
+          <Route element={<Panel />}>
+            <Route path="/admin" element={<Suspense fallback={<p role="status">Carregando painel global…</p>}><AdminPage /></Suspense>} />
+            <Route path="/painel" element={<Institutions />} />
+            <Route path="/o/:slug" element={<Suspense fallback={<p role="status">Carregando instituição…</p>}><OrganizationPage /></Suspense>} />
+          </Route>
+          <Route path="*" element={<Navigate to="/painel" replace />} />
+        </Routes>
       </BrowserRouter>
     </QueryClientProvider>
   )

@@ -1,0 +1,28 @@
+:root {
+  --font-ui: Inter, system-ui, sans-serif;
+  --ink: #182237;
+  --muted: #566176;
+  --line: #dfe5ee;
+  --input: #b6c1d2;
+  --surface: #fff;
+  --canvas: #f4f6fa;
+  --accent: #4338ca;
+  --accent-hover: #3730a3;
+  --ring: #7268ed;
+  --sidebar: #141c30;
+  --secondary: #edf0f8;
+  --selected: #eeecff;
+  --info: #332898;
+  --success: #234b3b;
+  --success-surface: #eaf6ef;
+  --warning: #79460a;
+  --destructive: #9b2020;
+  --destructive-surface: #fff0f1;
+  --radius-control: 8px;
+  --radius-surface: 14px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --shadow-surface: 0 12px 32px #18223712;
+}

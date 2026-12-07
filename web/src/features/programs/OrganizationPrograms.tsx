@@ -76,7 +76,7 @@ export default function OrganizationPrograms({ slug, canEdit, canDelete }: { slu
     </>
   }
   const program = detail.data
-  return <section style={{ overflowWrap: 'anywhere' }}>
+  return <section className="program-workbench">
     <h3>Programas</h3>
     <div className="program-toolbar">
     <label>Filtrar por data <input type="date" value={date} onChange={(e) => { setDate(e.target.value); setPage(1) }} /></label>{' '}
@@ -86,6 +86,7 @@ export default function OrganizationPrograms({ slug, canEdit, canDelete }: { slu
     </select></label>{' '}
     {canEdit && <button className="workspace-primary" onClick={() => setEditor({ kind: 'program', url })}>Novo programa</button>}
     </div>
+    <div className="program-index">
     {list.isPending && <p role="status">Carregando programas…</p>}
     {list.isError && <p role="alert">{errorMessage(list.error)}</p>}
     {list.data && <>
@@ -94,6 +95,9 @@ export default function OrganizationPrograms({ slug, canEdit, canDelete }: { slu
         {date || status
           ? <button onClick={() => { setDate(''); setStatus(''); setPage(1) }}>Limpar filtros</button>
           : <p>{canEdit ? 'Crie um programa para começar a organizar a programação.' : 'Os programas da instituição aparecerão aqui.'}</p>}
+      </div>}
+      {list.data.data.length > 0 && <div className="program-index-head" aria-hidden="true">
+        <span>Programa</span><span>Data e status</span>
       </div>}
       <ul>{list.data.data.map((row) => <li key={row.id}>
         <button aria-pressed={id === row.id} onClick={() => { setId(row.id); setEditor(undefined); setFeedback(''); change.reset() }}>
@@ -110,6 +114,8 @@ export default function OrganizationPrograms({ slug, canEdit, canDelete }: { slu
         <button disabled={page >= list.data.meta.last_page} onClick={() => setPage(page + 1)}>Próxima</button>
       </nav>}
     </>}
+    </div>
+    <div className="program-inspector">
     {canEdit && editor && <ProgramForm key={editor.url + ':' + (editor.parentId ?? '')} {...editor}
       method={editor.record ? (editor.kind === 'program' ? 'put' : 'patch') : 'post'}
       peopleUrl={editor.kind === 'item' ? base + '/people' : undefined}
@@ -126,7 +132,7 @@ export default function OrganizationPrograms({ slug, canEdit, canDelete }: { slu
     {detail.isError && <p role="alert">{errorMessage(detail.error)}</p>}
     {program && !detail.isError && <section className="program-detail">
       <h4>{program.title}</h4>
-      <p>{program.date}{program.start_time && ' · ' + program.start_time}{program.location && ' · ' + program.location}</p>
+      <p>{program.date.split('-').reverse().join('/')}{program.start_time && ' · ' + program.start_time}{program.location && ' · ' + program.location}</p>
       {canEdit && <>{actions('program', url + '/' + program.id, program)}
         <button onClick={() => setEditor({ kind: 'section', url: url + '/' + program.id + '/sections' })}>Adicionar bloco</button>
       </>}
@@ -140,5 +146,6 @@ export default function OrganizationPrograms({ slug, canEdit, canDelete }: { slu
             onOrder={reorder(base + '/sections/' + section.id + '/items/reorder')} render={(item) => renderItem(item, section)} />
         </>} />
     </section>}
+    </div>
   </section>
 }
