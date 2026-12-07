@@ -130,7 +130,7 @@ Regras:
 - Sucesso: `{ "data": ... }`. Listas paginadas: `{ "data": [...], "meta": {...}, "links": {...} }`.
 - Erros: 401, 403, 404 com `{ "message": "..." }`; 422 com `{ "message": "...", "errors": { "campo": ["..."] } }`.
 - Datas em ISO 8601; horários de itens em `HH:mm`.
-- Reordenação: o cliente envia a lista final de IDs (`{ "ids": [3, 1, 2] }`); o servidor grava as posições em uma transação.
+- Reordenação: o cliente envia a ordem desejada em `ids` e a ordem lida em `expected_ids` (`{ "ids": [3, 1, 2], "expected_ids": [1, 2, 3] }`). Para subitens, incluir `parent_id`; sem esse campo, a operação afeta os itens do primeiro nível. O servidor grava as posições em uma transação, retorna `204` no sucesso e `409` se o grupo mudou desde a leitura. A repetição da mesma ordem já gravada é aceita se o conjunto de IDs for o mesmo.
 
 ### Endpoints da Fase 1
 

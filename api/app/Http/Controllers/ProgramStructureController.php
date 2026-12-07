@@ -11,10 +11,12 @@ use App\Models\Program;
 use App\Models\ProgramItem;
 use App\Models\ProgramSection;
 use Closure;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ProgramStructureController extends Controller
 {
@@ -92,6 +94,61 @@ class ProgramStructureController extends Controller
 
             return response()->noContent();
         });
+    }
+
+    public function reorderSections(Request $request): Response
+    {
+        return $this->change($request, function (Program $program) use ($request): Response {
+            $request->validate(['parent_id' => ['missing']]);
+
+            return $this->reorder($request, $program->sections());
+        });
+    }
+
+    public function reorderItems(Request $request): Response
+    {
+        return $this->change($request, function (Program $program) use ($request): Response {
+            $section = $program->sections()->findOrFail($request->route('section'));
+            $data = $request->validate([
+                'parent_id' => ['nullable', 'integer', Rule::exists('program_items', 'id')
+                    ->where('program_section_id', $section->id)->whereNull('parent_id')],
+            ]);
+
+            return $this->reorder($request, $section->items()->where('parent_id', $data['parent_id'] ?? null));
+        });
+    }
+
+    private function reorder(Request $request, HasMany $siblings): Response
+    {
+        $data = $request->validate([
+            'ids' => ['present', 'array', 'list'],
+            'ids.*' => ['required', 'integer', 'min:1', 'distinct'],
+            'expected_ids' => ['present', 'array', 'list'],
+            'expected_ids.*' => ['required', 'integer', 'min:1', 'distinct'],
+        ]);
+
+        $ids = array_map('intval', $data['ids']);
+        $expected = array_map('intval', $data['expected_ids']);
+        $records = $siblings->reorder('position')->orderBy('id')->get()->keyBy('id');
+        $current = $records->keys()->all();
+
+        if ($ids === $current && count($expected) === count($current) && ! array_diff($expected, $current)) {
+            return response()->noContent();
+        }
+
+        abort_if($expected !== $current, 409, 'A ordem foi alterada. Atualize o programa e tente novamente.');
+
+        if (count($ids) !== count($current) || array_diff($ids, $current)) {
+            throw ValidationException::withMessages(['ids' => 'Informe todos os IDs do mesmo grupo, sem incluir registros externos.']);
+        }
+
+        foreach ($ids as $index => $id) {
+            $record = $records->get($id);
+            $record->position = $index + 1;
+            $record->save();
+        }
+
+        return response()->noContent();
     }
 
     private function findItem(Program $program, Request $request): ProgramItem
