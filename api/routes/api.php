@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\OrganizationController;
+use App\Http\Controllers\OrganizationMemberController;
 use App\Http\Middleware\EnsureOrganizationAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -34,4 +35,8 @@ Route::prefix('v1/organizations/{organization}')
     ->group(function (): void {
         Route::get('/', [OrganizationController::class, 'show']);
         Route::put('/', [OrganizationController::class, 'update']);
+        Route::get('members', [OrganizationMemberController::class, 'index']);
+        Route::post('members', [OrganizationMemberController::class, 'store']);
+        Route::patch('members/{user}', [OrganizationMemberController::class, 'update'])->whereNumber('user');
+        Route::delete('members/{user}', [OrganizationMemberController::class, 'destroy'])->whereNumber('user');
     });

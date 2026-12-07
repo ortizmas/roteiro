@@ -27,4 +27,9 @@ class OrganizationPolicy
             || ($organization->active && $user->organizations()->whereKey($organization->getKey())
                 ->wherePivot('role', 'admin')->exists());
     }
+
+    public function manageMembers(User $user, Organization $organization): bool
+    {
+        return $this->update($user, $organization);
+    }
 }
