@@ -21,6 +21,7 @@ class ProgramResource extends JsonResource
             'start_time' => $this->start_time === null ? null : substr($this->start_time, 0, 5),
             'location' => $this->location,
             'status' => $this->status,
+            'sections' => ProgramSectionResource::collection($this->whenLoaded('sections')),
         ];
     }
 }
