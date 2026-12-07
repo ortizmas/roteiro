@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { client, session, status } from '../auth/session'
 import OrganizationEditForm from './OrganizationEditForm'
 import OrganizationMembers from './OrganizationMembers'
+import OrganizationPeople from './OrganizationPeople'
 import { organizationPath } from './management'
 import type { Organization } from './organization'
 
@@ -39,8 +40,9 @@ export default function OrganizationPage() {
   }
 
   const organization = detail.data
-  const canManage = user?.is_super_admin || (organization.active
-    && user?.organizations.some((item) => item.id === organization.id && item.role === 'admin'))
+  const role = user?.organizations.find((item) => item.id === organization.id)?.role
+  const canManage = user?.is_super_admin || (organization.active && role === 'admin')
+  const canManagePeople = Boolean(canManage || (organization.active && role === 'editor'))
 
   return (
     <section>
@@ -52,6 +54,7 @@ export default function OrganizationPage() {
           <OrganizationMembers key={organization.slug} slug={organization.slug} />
         </>
       )}
+      <OrganizationPeople key={organization.slug} slug={organization.slug} canManage={canManagePeople} />
     </section>
   )
 }

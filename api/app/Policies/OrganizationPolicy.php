@@ -32,4 +32,11 @@ class OrganizationPolicy
     {
         return $this->update($user, $organization);
     }
+
+    public function managePeople(User $user, Organization $organization): bool
+    {
+        return $user->is_super_admin
+            || ($organization->active && $user->organizations()->whereKey($organization->getKey())
+                ->wherePivotIn('role', ['admin', 'editor'])->exists());
+    }
 }
