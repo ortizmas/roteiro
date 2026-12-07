@@ -20,6 +20,7 @@ export default function OrganizationMembers({ slug }: { slug: string }) {
   const cache = useQueryClient()
   const [page, setPage] = useState(1)
   const [userId, setUserId] = useState('')
+  const [search, setSearch] = useState('')
   const [role, setRole] = useState<Role>('viewer')
   const [drafts, setDrafts] = useState<Record<number, Role>>({})
   const [confirmRemoval, setConfirmRemoval] = useState<number>()
@@ -30,6 +31,17 @@ export default function OrganizationMembers({ slug }: { slug: string }) {
     queryFn: async ({ signal }) => {
       const { data } = await client.get<{ data: Member[]; meta: { last_page: number } }>(url, { signal, params: { page } })
       return data
+    },
+    retry: false,
+    gcTime: 0,
+  })
+  const candidates = useQuery({
+    queryKey: [...key, 'candidates', search],
+    queryFn: async ({ signal }) => {
+      const { data } = await client.get<{ data: Pick<Member, 'id' | 'name'>[] }>(url + '/candidates', {
+        signal, params: { search },
+      })
+      return data.data
     },
     retry: false,
     gcTime: 0,
@@ -63,14 +75,28 @@ export default function OrganizationMembers({ slug }: { slug: string }) {
         change.mutate({ method: 'post', userId, role })
       }}>
         <fieldset disabled={change.isPending}>
-          <label>ID do usuário <input required inputMode="numeric" pattern="[1-9][0-9]*" value={userId} onChange={(event) => setUserId(event.target.value)} /></label>
+          <legend>Vincular usuário</legend>
+          <label>Buscar por nome <input type="search" maxLength={255} value={search} onChange={(event) => {
+            setSearch(event.target.value)
+            setUserId('')
+          }} /></label>
+          <label>Usuário <select required value={userId} disabled={!candidates.data?.length} onChange={(event) => setUserId(event.target.value)}>
+            <option value="" disabled>
+              {candidates.isPending ? 'Carregando usuários…' : candidates.data?.length ? 'Selecione um usuário' : 'Nenhum usuário disponível'}
+            </option>
+            {candidates.data?.map((candidate) => (
+              <option key={candidate.id} value={candidate.id}>{candidate.name} · ID {candidate.id}</option>
+            ))}
+          </select></label>
+          {candidates.isError && <p role="alert">{errorMessage(candidates.error)} <button type="button" onClick={() => void candidates.refetch()}>Tentar novamente</button></p>}
+          {candidates.data?.length === 25 && <small>Até 25 resultados. Use a busca para encontrar outros usuários.</small>}
           {change.variables?.method === 'post' && errorMessage(change.error, 'user_id') && (
             <p role="alert">{errorMessage(change.error, 'user_id')}</p>
           )}
           <label>Papel <select value={role} onChange={(event) => setRole(event.target.value as Role)}>
             {roles.map((item) => <option key={item} value={item}>{roleLabels[item]}</option>)}
           </select></label>
-          <button>Adicionar membro</button>
+          <button disabled={!candidates.data?.some((candidate) => String(candidate.id) === userId)}>Adicionar membro</button>
         </fieldset>
       </form>
       {change.isError && <p role="alert">{errorMessage(change.error, 'role') ?? errorMessage(change.error)}</p>}
@@ -83,21 +109,21 @@ export default function OrganizationMembers({ slug }: { slug: string }) {
           <ul>
             {members.data.data.map((member) => (
               <li key={member.id}>
-                <strong>{member.name}</strong> ({member.email}){' '}
-                <label>Papel de {member.name}{' '}
-                  <select disabled={change.isPending} value={drafts[member.id] ?? member.role}
-                    onChange={(event) => setDrafts({ ...drafts, [member.id]: event.target.value as Role })}>
-                    {roles.map((item) => <option key={item} value={item}>{roleLabels[item]}</option>)}
-                  </select>
-                </label>{' '}
-                <button disabled={change.isPending || !drafts[member.id] || drafts[member.id] === member.role}
-                  onClick={() => change.mutate({ method: 'patch', userId: member.id, role: drafts[member.id] })}>Salvar papel</button>{' '}
-                {confirmRemoval === member.id ? (
-                  <>
-                    <button disabled={change.isPending} onClick={() => change.mutate({ method: 'delete', userId: member.id })}>Confirmar remoção</button>{' '}
-                    <button disabled={change.isPending} onClick={() => setConfirmRemoval(undefined)}>Cancelar</button>
-                  </>
-                ) : <button disabled={change.isPending} onClick={() => setConfirmRemoval(member.id)}>Remover vínculo</button>}
+                <div><strong>{member.name}</strong> ({member.email})</div>
+                <div className="member-role-actions">
+                  <select aria-label={`Papel de ${member.name}`} disabled={change.isPending} value={drafts[member.id] ?? member.role}
+                      onChange={(event) => setDrafts({ ...drafts, [member.id]: event.target.value as Role })}>
+                      {roles.map((item) => <option key={item} value={item}>{roleLabels[item]}</option>)}
+                    </select>
+                  <button disabled={change.isPending || !drafts[member.id] || drafts[member.id] === member.role}
+                    onClick={() => change.mutate({ method: 'patch', userId: member.id, role: drafts[member.id] })}>Salvar papel</button>{' '}
+                  {confirmRemoval === member.id ? (
+                    <>
+                      <button disabled={change.isPending} onClick={() => change.mutate({ method: 'delete', userId: member.id })}>Confirmar remoção</button>{' '}
+                      <button disabled={change.isPending} onClick={() => setConfirmRemoval(undefined)}>Cancelar</button>
+                    </>
+                  ) : <button disabled={change.isPending} onClick={() => setConfirmRemoval(member.id)}>Remover vínculo</button>}
+                </div>
               </li>
             ))}
           </ul>

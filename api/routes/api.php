@@ -58,6 +58,7 @@ Route::prefix('v1/organizations/{organization}')
         Route::put('people/{person}', [PersonController::class, 'update'])->whereNumber('person');
         Route::delete('people/{person}', [PersonController::class, 'destroy'])->whereNumber('person');
         Route::get('members', [OrganizationMemberController::class, 'index']);
+        Route::get('members/candidates', [OrganizationMemberController::class, 'candidates']);
         Route::post('members', [OrganizationMemberController::class, 'store']);
         Route::patch('members/{user}', [OrganizationMemberController::class, 'update'])->whereNumber('user');
         Route::delete('members/{user}', [OrganizationMemberController::class, 'destroy'])->whereNumber('user');
