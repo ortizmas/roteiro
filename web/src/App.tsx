@@ -10,6 +10,7 @@ import './workspace.css'
 
 const OrganizationPage = lazy(() => import('./features/organizations/OrganizationPage'))
 const AdminPage = lazy(() => import('./features/admin/AdminPage'))
+const PublicProgramPage = lazy(() => import('./features/public/PublicProgramPage'))
 const queryClient = new QueryClient()
 
 function GuestRoutes() {
@@ -141,6 +142,8 @@ export default function App() {
             <Route path="/painel" element={<Institutions />} />
             <Route path="/o/:slug" element={<Suspense fallback={<p role="status">Carregando instituição…</p>}><OrganizationPage /></Suspense>} />
           </Route>
+          {/* Fora do Panel: a página pública não verifica sessão nem redireciona para o login. */}
+          <Route path="/p/:token" element={<Suspense fallback={<p role="status">Carregando programa…</p>}><PublicProgramPage /></Suspense>} />
           <Route path="*" element={<Navigate to="/painel" replace />} />
         </Routes>
       </BrowserRouter>

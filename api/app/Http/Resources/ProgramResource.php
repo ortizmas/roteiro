@@ -21,6 +21,8 @@ class ProgramResource extends JsonResource
             'start_time' => $this->start_time === null ? null : substr($this->start_time, 0, 5),
             'location' => $this->location,
             'status' => $this->status,
+            // Only members receive this resource. The link works only while the program is published.
+            'public_token' => $this->public_token,
             'sections' => ProgramSectionResource::collection($this->whenLoaded('sections')),
         ];
     }

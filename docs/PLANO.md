@@ -162,6 +162,7 @@ Regras:
 |---|---|---|
 | GET, POST | `/api/v1/organizations/{organization}/programs` | Lista (filtros: data, status) / cria |
 | GET, PUT, DELETE | `/api/v1/organizations/{organization}/programs/{program}` | Detalhe completo (blocos, itens, subitens, responsáveis) / edita / exclui |
+| POST, DELETE | `/api/v1/organizations/{organization}/programs/{program}/public-link` | Gera ou regenera (o link anterior deixa de funcionar) / desativa o link público. Admin e editor. Responde com o programa, incluindo `public_token` (token aleatório de 48 letras e dígitos, ou `null`). O detalhe do programa também devolve `public_token` para qualquer membro |
 | POST | `/api/v1/organizations/{organization}/programs/{program}/duplicate` | Duplica blocos, itens e subitens como rascunho. Corpo opcional: `title`, `date` (`Y-m-d`), `copy_people` (padrão `false`). Responde 201 com o novo programa |
 | GET | `/api/v1/organizations/{organization}/programs/{program}/export/whatsapp` | Texto para WhatsApp na ordem persistida (título e blocos em `*negrito*`, observações e “pendente” em `_itálico_`). Responde `{ "data": { "format": "whatsapp", "text": "..." } }`. Qualquer membro (inclusive viewer) |
 | GET | `/api/v1/organizations/{organization}/programs/{program}/export/pdf` | Baixa o PDF (A4, dompdf, fonte DejaVu Sans) como `attachment`, nome `<titulo>-<data>.pdf`. Qualquer membro (inclusive viewer) |
@@ -184,7 +185,10 @@ Regras:
 | PATCH | `/api/v1/admin/organizations/{organization}/suspend` | Suspende ou reativa |
 | GET | `/api/v1/admin/users` | Lista usuários |
 
-**Fase 2 (previsto):** `GET /api/v1/public/programs/{token}` (sem login, só programas publicados).
+**Público (sem login)**
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/api/v1/public/programs/{token}` | Programa somente leitura. Só responde para programa publicado, que não seja modelo, de instituição ativa e com o token atual; nos demais casos, 404 `{ "message": "Programa não encontrado." }`. Devolve título, data, horário, local, `organization.name` e blocos/itens/subitens na ordem persistida, com nomes dos responsáveis e observações (sem telefones, status interno, ids de instituição ou token). Limite de 60 requisições por minuto. No frontend, a página fica em `/p/:token` |
 
 ## 7. Ordem de execução
 

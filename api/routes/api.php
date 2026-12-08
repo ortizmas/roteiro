@@ -10,6 +10,7 @@ use App\Http\Controllers\PersonController;
 use App\Http\Controllers\ProgramController;
 use App\Http\Controllers\ProgramStructureController;
 use App\Http\Controllers\ProgramTemplateController;
+use App\Http\Controllers\PublicProgramController;
 use App\Http\Middleware\EnsureOrganizationAccess;
 use App\Models\Organization;
 use Illuminate\Http\Request;
@@ -48,6 +49,8 @@ Route::prefix('v1/organizations/{organization}')
         Route::delete('programs/{program}', [ProgramController::class, 'destroy'])->whereNumber('program');
         Route::get('programs/{program}/export/whatsapp', [ProgramController::class, 'exportWhatsapp'])->whereNumber('program');
         Route::get('programs/{program}/export/pdf', [ProgramController::class, 'exportPdf'])->whereNumber('program');
+        Route::post('programs/{program}/public-link', [ProgramController::class, 'regeneratePublicLink'])->whereNumber('program');
+        Route::delete('programs/{program}/public-link', [ProgramController::class, 'revokePublicLink'])->whereNumber('program');
         Route::post('programs/{program}/duplicate', [ProgramController::class, 'duplicate'])->whereNumber('program');
         Route::get('templates', [ProgramTemplateController::class, 'index']);
         Route::post('templates', [ProgramTemplateController::class, 'store']);
@@ -75,6 +78,11 @@ Route::prefix('v1/organizations/{organization}')
         Route::patch('members/{user}', [OrganizationMemberController::class, 'update'])->whereNumber('user');
         Route::delete('members/{user}', [OrganizationMemberController::class, 'destroy'])->whereNumber('user');
     });
+
+// Public read-only link: no login. The throttle makes guessing tokens even less practical.
+Route::get('v1/public/programs/{token}', [PublicProgramController::class, 'show'])
+    ->where('token', '[A-Za-z0-9]+')
+    ->middleware('throttle:60,1');
 
 Route::prefix('v1/admin')
     ->middleware(['auth:sanctum', 'can:create,'.Organization::class])

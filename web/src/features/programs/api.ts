@@ -31,3 +31,18 @@ export async function downloadProgramPdf(programUrl: string, fallbackName: strin
   // Libera a memória do Blob depois que o navegador iniciou o download.
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
+
+// POST .../public-link gera um token novo (o link antigo para de funcionar); DELETE desativa o link.
+// As duas rotas devolvem o programa atualizado, com o campo public_token.
+export async function regeneratePublicLink(programUrl: string) {
+  const response = await write('post', programUrl + '/public-link')
+  return (response.data as { data: Program }).data
+}
+
+export async function revokePublicLink(programUrl: string) {
+  const response = await write('delete', programUrl + '/public-link')
+  return (response.data as { data: Program }).data
+}
+
+// Endereço da página pública no próprio frontend (rota /p/:token do React Router).
+export const publicProgramLink = (token: string) => window.location.origin + '/p/' + token

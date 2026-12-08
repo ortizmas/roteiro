@@ -6,7 +6,8 @@ export type Item = {
 export type Section = { id: number; title: string; items: Item[] }
 export type Program = {
   id: number; title: string; date: string; start_time: string | null; location: string | null
-  status: string; sections: Section[]
+  // Token do link público; null quando o link está desativado.
+  status: string; public_token: string | null; sections: Section[]
 }
 export const programStatuses = { draft: 'Rascunho', published: 'Publicado' }
 export const itemStatuses = { pending: 'Pendente', confirmed: 'Confirmado' }

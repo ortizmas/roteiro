@@ -8,6 +8,7 @@ import { saveProgramAsTemplate } from '../templates/api'
 import DuplicateProgramForm from './DuplicateProgramForm'
 import ExportProgramPanel from './ExportProgramPanel'
 import ProgramForm from './ProgramForm'
+import PublicLinkPanel from './PublicLinkPanel'
 import { itemStatuses, programStatuses, type Item, type Program, type Section } from './program'
 import SortableList from './SortableList'
 
@@ -171,6 +172,7 @@ export default function OrganizationPrograms({ slug, canEdit, canDelete, initial
       <h4>{program.title}</h4>
       <p>{program.date.split('-').reverse().join('/')}{program.start_time && ' · ' + program.start_time}{program.location && ' · ' + program.location}</p>
       <ExportProgramPanel key={program.id} program={program} programUrl={url + '/' + program.id} />
+      <PublicLinkPanel key={'public-' + program.id} program={program} programUrl={url + '/' + program.id} canEdit={canEdit} onChanged={refresh} />
       {canEdit && <>{actions('program', url + '/' + program.id, program)}
         <button type="button" className="program-icon-button" aria-label={`Duplicar programa: ${program.title}`} title="Duplicar programa"
           disabled={change.isPending} onClick={() => { setEditor(undefined); setDuplicating(true) }}><ActionIcon name="copy" /></button>

@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\DuplicateProgram;
 use App\Actions\ExportProgram;
+use App\Actions\ManageProgramPublicLink;
 use App\Http\Requests\DuplicateProgramRequest;
 use App\Http\Resources\ProgramResource;
 use App\Models\Program;
@@ -96,6 +97,18 @@ class ProgramController extends Controller
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="'.$export->filename($program).'"',
         ]);
+    }
+
+    /** Creates the public link, or replaces it (the previous link stops working). Admin and editor only. */
+    public function regeneratePublicLink(Request $request, ManageProgramPublicLink $link): ProgramResource
+    {
+        return new ProgramResource($link->regenerate($this->findProgram($request, 'editPrograms')));
+    }
+
+    /** Turns the public link off. Admin and editor only. */
+    public function revokePublicLink(Request $request, ManageProgramPublicLink $link): ProgramResource
+    {
+        return new ProgramResource($link->revoke($this->findProgram($request, 'editPrograms')));
     }
 
     private function findProgram(Request $request, string $ability): Program
