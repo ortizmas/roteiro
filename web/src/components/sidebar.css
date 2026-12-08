@@ -1,0 +1,221 @@
+/*
+  Barra lateral do painel (WorkspaceNavigation).
+  - Telas largas: barra fixa que alterna entre expandida (ícone + rótulo) e recolhida (só ícone).
+  - Até 850px: a barra some e um botão "Menu" abre um <dialog> por cima da tela.
+  Os seletores começam com .workspace para vencer os estilos genéricos de
+  botões e links definidos em workspace.css.
+*/
+
+.workspace {
+  --sidebar-expanded: 256px;
+  --sidebar-collapsed: 72px;
+  --sidebar-ink: #c9d2e6;
+  --sidebar-hover: #1f2940;
+  --sidebar-active: #2a3558;
+  --sidebar-divider: #2a344c;
+}
+
+/* A coluna da barra passa a ter a largura da própria barra (auto). */
+.workspace .workspace-layout:has(> .sidebar) { grid-template-columns: auto minmax(0, 1fr); }
+
+.workspace .sidebar {
+  width: var(--sidebar-expanded);
+  background: var(--sidebar);
+  color: #f1f4fc;
+  transition: width .2s ease;
+}
+.workspace .sidebar[data-collapsed="true"] { width: var(--sidebar-collapsed); }
+
+/* "sticky" mantém o menu visível enquanto o conteúdo da página rola. */
+.workspace .sidebar-inner {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: calc(100dvh - 60px);
+  padding: 20px 12px;
+}
+
+.workspace .sidebar-text { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* Voltar */
+.workspace a.sidebar-back {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: var(--radius-control);
+  color: #aab6cf;
+  font-size: 13px;
+  text-decoration: none;
+}
+.workspace a.sidebar-back:hover { background: var(--sidebar-hover); color: #fff; }
+
+/* Instituição aberta */
+.workspace .sidebar-context {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0 10px;
+  padding: 10px 8px 16px;
+  border-bottom: 1px solid var(--sidebar-divider);
+}
+.workspace .sidebar-context strong { display: block; font-size: 14px; line-height: 1.3; }
+.workspace .sidebar-context small { display: block; color: #9eabc6; font-size: 12px; }
+.workspace .sidebar-context .workspace-monogram { flex: 0 0 32px; width: 32px; height: 32px; font-size: 13px; }
+
+/* Links */
+.workspace .sidebar-nav { display: grid; gap: 2px; margin-top: 8px; }
+.workspace .sidebar-section {
+  padding: 4px 12px 8px;
+  color: #8693ae;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.workspace a.sidebar-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius-control);
+  color: var(--sidebar-ink);
+  font-size: 14px;
+  font-weight: 550;
+  text-decoration: none;
+}
+.workspace a.sidebar-link svg { flex: 0 0 auto; opacity: .85; }
+.workspace a.sidebar-link:hover { background: var(--sidebar-hover); color: #fff; }
+.workspace a.sidebar-link[aria-current="page"] { background: var(--sidebar-active); color: #fff; }
+.workspace a.sidebar-link[aria-current="page"] svg { color: #b4adff; opacity: 1; }
+/* Marcador à esquerda do item atual */
+.workspace a.sidebar-link[aria-current="page"]::before {
+  content: '';
+  position: absolute;
+  inset: 10px auto 10px -12px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: #a9a2ff;
+}
+
+/* Botões da barra (recolher / fechar) */
+.workspace button:is(.sidebar-toggle, .sidebar-close) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: #aab6cf;
+  font-weight: 550;
+  text-align: start;
+}
+.workspace button:is(.sidebar-toggle, .sidebar-close):hover:not(:disabled) { background: var(--sidebar-hover); color: #fff; }
+/* Botão de recolher: quadrado, só com ícone, no canto superior direito da barra. */
+.workspace button.sidebar-toggle {
+  position: relative;
+  align-self: flex-end;
+  justify-content: center;
+  width: 44px;
+  padding: 0;
+  margin-bottom: 4px;
+}
+
+/* Estado recolhido: o texto continua no HTML (leitores de tela ainda o leem),
+   mas fica visualmente escondido; os itens ficam centralizados. */
+.workspace .sidebar[data-collapsed="true"] .sidebar-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.workspace .sidebar[data-collapsed="true"] :is(a.sidebar-link, a.sidebar-back) { justify-content: center; padding: 0; }
+.workspace .sidebar[data-collapsed="true"] button.sidebar-toggle { align-self: center; }
+.workspace .sidebar[data-collapsed="true"] .sidebar-context { justify-content: center; padding-inline: 0; }
+/* Recolhida, o título da seção some e os ícones ficam centralizados. */
+.workspace .sidebar[data-collapsed="true"] .sidebar-section { display: none; }
+
+/* Dica com o nome do item ao passar o mouse ou focar pelo teclado, só quando recolhida. */
+.workspace .sidebar[data-collapsed="true"] [data-tooltip]:is(:hover, :focus-visible)::after,
+.workspace .sidebar button.sidebar-toggle:is(:hover, :focus-visible)::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  z-index: 10;
+  top: 50%;
+  left: calc(100% + 12px);
+  transform: translateY(-50%);
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 550;
+  white-space: nowrap;
+  box-shadow: var(--shadow-surface);
+  pointer-events: none;
+}
+.workspace .sidebar[data-collapsed="true"] a.sidebar-back { position: relative; }
+
+/* Celular: barra com o botão de menu e o nome da área atual */
+.workspace .sidebar-mobilebar { display: none; }
+.workspace .sidebar-drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: min(84vw, 300px);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--sidebar);
+  color: #f1f4fc;
+}
+.workspace .sidebar-drawer .sidebar-inner { min-height: 100%; padding-top: 12px; }
+.workspace .sidebar-drawer::backdrop { background: #0b1020a6; }
+.workspace .sidebar-drawer[open] { animation: sidebar-slide-in .2s ease-out; }
+.workspace button.sidebar-close { width: auto; margin-bottom: 8px; }
+body:has(.sidebar-drawer[open]) { overflow: hidden; }
+
+@keyframes sidebar-slide-in {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+@media (max-width: 850px) {
+  /* align-content: start impede que a barra do menu estique para ocupar a altura da tela. */
+  .workspace .workspace-layout:has(> .sidebar) { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .workspace .sidebar { display: none; }
+  .workspace .sidebar-mobilebar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px clamp(12px, 3vw, 24px);
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .workspace button.sidebar-menu-button { display: inline-flex; align-items: center; gap: 8px; }
+  .workspace .sidebar-mobile-current {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+  }
+}
+
+/* Quem prefere menos movimento não vê as animações. */
+@media (prefers-reduced-motion: reduce) {
+  .workspace .sidebar, .workspace .sidebar-drawer[open] { transition: none; animation: none; }
+}

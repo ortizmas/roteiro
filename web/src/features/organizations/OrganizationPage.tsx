@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import type { NavIconName } from '../../components/NavIcon'
 import WorkspaceNavigation from '../../components/WorkspaceNavigation'
 import { client, session, status } from '../auth/session'
 import OrganizationPrograms from '../programs/OrganizationPrograms'
@@ -8,6 +9,14 @@ import OrganizationMembers from './OrganizationMembers'
 import OrganizationPeople from './OrganizationPeople'
 import { organizationPath } from './management'
 import type { Organization } from './organization'
+
+// Cada área da instituição vira um item do menu lateral.
+interface Area {
+  id: string
+  icon: NavIconName
+  title: string
+  description: string
+}
 
 export default function OrganizationPage() {
   const { slug } = useParams()
@@ -47,35 +56,31 @@ export default function OrganizationPage() {
   const canManage = user?.is_super_admin || (organization.active && role === 'admin')
   const canManagePeople = Boolean(canManage || (organization.active && role === 'editor'))
 
-  const pages = [
-    { id: 'programas', title: 'Programas', description: 'Organize a programação, os blocos e os responsáveis.' },
-    { id: 'pessoas', title: 'Pessoas', description: 'Consulte as pessoas cadastradas na instituição.' },
+  const pages: Area[] = [
+    { id: 'programas', icon: 'programs', title: 'Programas', description: 'Organize a programação, os blocos e os responsáveis.' },
+    { id: 'pessoas', icon: 'people', title: 'Pessoas', description: 'Consulte as pessoas cadastradas na instituição.' },
     ...(canManage ? [
-      { id: 'membros', title: 'Membros', description: 'Gerencie os vínculos e papéis da equipe.' },
-      { id: 'configuracoes', title: 'Configurações', description: 'Atualize os dados da instituição.' },
-    ] : []),
+      { id: 'membros', icon: 'members', title: 'Membros', description: 'Gerencie os vínculos e papéis da equipe.' },
+      { id: 'configuracoes', icon: 'settings', title: 'Configurações', description: 'Atualize os dados da instituição.' },
+    ] satisfies Area[] : []),
   ]
   const page = pages.find((entry) => entry.id === params.get('area')) ?? pages[0]
 
   return (
     <div className="workspace-layout">
-      <WorkspaceNavigation>
-        <Link to="/painel" className="workspace-back">← Instituições</Link>
-        <div className="workspace-institution">
-          <span className="workspace-monogram" aria-hidden="true">{organization.name.slice(0, 2).toUpperCase()}</span>
-          <div><strong>{organization.name}</strong><small>{organization.active ? 'Instituição ativa' : 'Instituição suspensa'}</small></div>
-        </div>
-        <nav aria-label="Áreas da instituição">
-          <span className="workspace-nav-label">Navegação institucional</span>
-          {pages.map((entry) => (
-            <Link key={entry.id} to={entry.id === 'programas' ? '?' : '?area=' + entry.id}
-              aria-current={page.id === entry.id ? 'page' : undefined}>
-              <span className="workspace-nav-mark" data-section={entry.id} aria-hidden="true" />
-              {entry.title}
-            </Link>
-          ))}
-        </nav>
-      </WorkspaceNavigation>
+      <WorkspaceNavigation label="Áreas da instituição" sectionTitle="Navegação institucional"
+        back={{ to: '/painel', label: 'Instituições' }}
+        context={{
+          title: organization.name,
+          subtitle: organization.active ? 'Instituição ativa' : 'Instituição suspensa',
+          monogram: organization.name.slice(0, 2).toUpperCase(),
+        }}
+        items={pages.map((entry) => ({
+          to: entry.id === 'programas' ? '?' : '?area=' + entry.id,
+          label: entry.title,
+          icon: entry.icon,
+          current: page.id === entry.id,
+        }))} />
       <section className="workspace-content" aria-labelledby="workspace-title">
         <header className="workspace-heading">
           <div className="workspace-breadcrumb"><Link to="/painel">Instituições</Link><span aria-hidden="true">/</span>{organization.name}</div>

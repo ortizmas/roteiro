@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BrowserRouter, Link, Navigate, Route, Outlet, Routes, useMatch, useNavigate, NavLink } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, Route, Outlet, Routes, useLocation, useMatch, useNavigate } from 'react-router-dom'
 import { lazy, Suspense } from 'react'
 import LoginPage from './features/auth/LoginPage'
 import RegisterPage from './features/auth/RegisterPage'
@@ -33,6 +33,7 @@ function GuestRoutes() {
 function Panel() {
   const navigate = useNavigate()
   const match = useMatch('/o/:slug')
+  const { pathname } = useLocation()
   const cache = useQueryClient()
   const current = useQuery(session)
   const logout = useMutation({
@@ -93,13 +94,12 @@ function Panel() {
       {logout.isError && <p role="alert">Não foi possível sair. Tente novamente.</p>}
       {match ? <Outlet /> : (
         <div className="workspace-layout">
-          <WorkspaceNavigation>
-            <nav aria-label="Navegação principal">
-              <span className="workspace-nav-label">Área de trabalho</span>
-              <NavLink to="/painel">Instituições</NavLink>
-              {current.data.is_super_admin && <NavLink to="/admin">Painel global</NavLink>}
-            </nav>
-          </WorkspaceNavigation>
+          <WorkspaceNavigation label="Navegação principal" sectionTitle="Área de trabalho" items={[
+            { to: '/painel', label: 'Instituições', icon: 'institutions', current: pathname === '/painel' },
+            ...(current.data.is_super_admin
+              ? [{ to: '/admin', label: 'Painel global', icon: 'admin' as const, current: pathname === '/admin' }]
+              : []),
+          ]} />
           <div className="workspace-content">
             <Outlet />
           </div>

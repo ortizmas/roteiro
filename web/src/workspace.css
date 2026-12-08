@@ -464,32 +464,248 @@ body:has(.workspace-drawer[open]) { overflow: hidden; }
 }
 .workspace-surface .program-sort-actions [draggable] { display: inline-flex; padding: 5px; }
 
+/* ===== Listagem de itens do programa: visual compacto ===== */
+/* Linhas de item e subitem: menos espaço vertical e separador mais suave */
+.workspace-surface .program-detail > ol > li li { padding: 4px 0; border-bottom-color: #eef1f6; }
+.workspace-surface .program-detail > ol > li ol { margin: 6px 0 0; }
+/* Subitens: recuo menor e guia lateral fina */
+.workspace-surface .program-detail li li > ol {
+  margin: 2px 0 2px 6px;
+  padding-inline-start: 10px;
+  border-inline-start-width: 1px;
+}
+.program-detail h5 { margin: 0; font-size: 15px; }
+.program-detail li li .program-item-row { min-height: 36px; padding: 2px 6px; border-radius: 6px; column-gap: 8px; row-gap: 2px; }
+.program-detail .program-item-summary { column-gap: 10px; row-gap: 2px; }
+/* Horário com largura fixa: os títulos ficam alinhados em coluna */
+.program-detail .program-item-summary time { min-width: 3.2em; font-size: 13px; }
+.program-detail .program-item-summary strong { font-weight: 600; }
+.program-detail .program-item-summary .ui-badge { padding: 1px 8px; font-size: 11px; }
+/* Um "·" discreto separa duração e pessoas, em vez de só espaço */
+.program-detail .program-item-summary > span:not(.ui-badge) + span:not(.ui-badge)::before {
+  content: "·";
+  margin-inline-end: 10px;
+  color: #b6c1d2;
+}
+/* Ações dos itens: ícones menores, sem margens extras e em cor neutra */
+.program-detail .program-row-actions { gap: 2px; }
+.program-detail .program-sort-actions { gap: 0; }
+.workspace .program-detail li li button.program-icon-button { margin: 0; color: var(--muted); }
+.workspace-surface .program-detail li li .program-sort-actions [draggable] { padding: 4px; background: transparent; }
+/* Com mouse: ações ficam discretas e aparecem por inteiro ao passar o mouse ou focar pelo teclado */
+@media (hover: hover) {
+  .workspace .program-detail li li button.program-icon-button { width: 32px; min-height: 32px; }
+  .program-detail li li .program-row-actions { opacity: .45; transition: opacity .15s; }
+  .program-detail li li .program-item-row:is(:hover, :focus-within) { background: #f7f8fb; }
+  .program-detail li li .program-item-row:is(:hover, :focus-within) .program-row-actions { opacity: 1; }
+}
+/* Celular: cartão do bloco mais justo e observações abrindo na largura da linha */
+@media (max-width: 480px) {
+  .workspace-surface .program-inspector .program-detail > ol > li { padding: var(--space-2); }
+  .program-detail li li .program-item-row { position: relative; }
+  /* Aqui os dados quebram linha; o "·" sumiria do lugar e ficaria solto no começo da linha */
+  .program-detail .program-item-summary > span::before { display: none; }
+  .program-detail .program-item-notes { position: static; }
+  .program-detail .program-item-notes p { left: 0; right: 0; width: auto; max-width: none; }
+}
+
 .workspace-surface .program-item-fields {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
   padding: var(--space-3);
 }
 .program-item-fields > div { min-width: 0; }
-.program-item-notes-field, .program-item-people-field { grid-column: span 2; }
-.program-item-people-field select[multiple] { padding-block: 4px; }
-@media (min-width: 1024px) {
-  .workspace-surface .program-item-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* Título ocupa duas colunas; responsáveis e observações ocupam a linha inteira */
+.program-item-fields .program-field-title { grid-column: span 2; }
+.program-item-notes-field, .program-item-people-field { grid-column: 1 / -1; }
+.workspace-surface .program-item-fields > button {
+  grid-column: 1 / -1;
+  justify-self: end;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-color: transparent;
+  color: var(--destructive);
+}
+.workspace-surface .program-item-fields > button:hover:not(:disabled) { background: var(--destructive-surface); border-color: transparent; }
+/* Container query: o layout depende da largura do formulário, não da tela inteira
+   (a barra lateral e os painéis mudam o espaço disponível). */
+.workspace-surface .program-inspector form { container-type: inline-size; }
+@container (min-width: 800px) {
+  /* Uma linha só: Título | Início | Duração | Status | Responsáveis. Observações vai abaixo. */
+  .workspace-surface .program-item-fields {
+    /* minmax(0, 2fr): as colunas flexíveis podem encolher sem estourar o quadro */
+    grid-template-columns: minmax(0, 2fr) 118px 96px 132px minmax(0, 2fr);
+    align-items: start;
+  }
+  .program-item-fields .program-field-title,
+  .program-item-fields .program-item-people-field { grid-column: auto; }
 }
 @media (max-width: 480px) {
-  .workspace-surface .program-item-fields { grid-template-columns: minmax(0, 1fr); }
-  .program-item-notes-field, .program-item-people-field { grid-column: auto; }
+  /* Celular: Início e Duração lado a lado; o resto ocupa a linha inteira */
+  .program-item-fields :is(.program-field-title, .program-field-status) { grid-column: 1 / -1; }
 }
 
-.program-item-notes-field { display: grid; align-content: start; gap: 5px; }
 .program-field-label { color: var(--muted); font-size: 13px; font-weight: 600; }
-.program-notes-popup {
-  width: min(440px, calc(100vw - 32px));
-  padding: var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-surface);
+.program-item-notes-field textarea { width: 100%; min-height: 64px; resize: vertical; line-height: 1.45; }
+/* ===== Responsáveis: multiselect com pesquisa ===== */
+.people-picker { position: relative; display: grid; gap: 5px; }
+/* A "caixa" imita um campo de texto; dentro dela ficam as etiquetas e a busca */
+.people-picker-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 4px 6px;
+  border: 1px solid var(--input);
+  border-radius: 8px;
   background: var(--surface);
-  color: var(--ink);
+  cursor: text;
+}
+.people-picker-box:focus-within { outline: 2px solid var(--ring); outline-offset: 1px; }
+.workspace .people-picker-box input {
+  flex: 1 1 120px;
+  width: auto;
+  min-height: 28px;
+  padding: 2px 4px;
+  border: 0;
+  outline: none;
+  background: transparent;
+}
+.people-picker-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px 2px 9px;
+  border-radius: 999px;
+  background: var(--selected);
+  color: var(--info);
+  font-size: 13px;
+  font-weight: 600;
+}
+.workspace .people-picker-chip button {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  min-height: 20px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 15px;
+  line-height: 1;
+}
+.workspace .people-picker-chip button:hover:not(:disabled) { background: #dcd8ff; }
+/* Lista flutuante: abre por cima do conteúdo abaixo, sem empurrar o formulário */
+.workspace-surface .people-picker-list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  max-height: 220px;
+  overflow-y: auto;
+  margin: 4px 0 0;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
   box-shadow: var(--shadow-surface);
 }
-.program-notes-popup textarea { width: 100%; resize: vertical; }
-.program-notes-popup > button { margin-top: var(--space-3); }
+.workspace-surface .people-picker-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--ink);
+  font-size: 14px;
+  cursor: pointer;
+}
+/* Marca de seleção desenhada com CSS antes do nome */
+.workspace-surface .people-picker-list li[role="option"]::before {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--input);
+  border-radius: 4px;
+}
+.workspace-surface .people-picker-list li[aria-selected="true"]::before {
+  border-color: var(--accent);
+  background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E") center / 11px no-repeat;
+}
+.workspace-surface .people-picker-list li[data-active="true"] { background: var(--secondary); }
+.workspace-surface .people-picker-list li.people-picker-create { color: var(--accent); font-weight: 600; }
+.workspace-surface .people-picker-list li.people-picker-create::before { display: none; }
+.workspace-surface .people-picker-list li.people-picker-empty { color: var(--muted); font-size: 13px; cursor: default; }
+
+/* ===== Botões de ação mais compactos (formulário e detalhe do programa) ===== */
+/* :where() zera a especificidade do trecho entre parênteses, assim regras mais
+   específicas (como os botões das etiquetas e o "Remover item") continuam valendo */
+.workspace .program-inspector :where(button:not(.program-icon-button)) {
+  min-height: 34px;
+  padding: 5px 12px;
+}
+.workspace .program-form-actions { gap: 6px; }
+.workspace .program-form-actions button { min-height: 34px; }
+
+/* ===== Campos dos formulários de programa, bloco e item: compactos ===== */
+/* :where() deixa a especificidade baixa; assim o campo de busca dos responsáveis mantém o próprio estilo */
+.workspace .program-inspector form :where(input, select, textarea) {
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid #c9d1de;
+  border-radius: 6px;
+  background-color: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  /* O campo fica dentro do <label>, que é negrito; aqui voltamos ao peso normal */
+  font-weight: 400;
+  line-height: 1.4;
+  transition: border-color .15s, box-shadow .15s;
+}
+.workspace .program-inspector form :where(input, select, textarea):hover { border-color: var(--input); }
+/* Foco: borda na cor de destaque e um halo suave, no lugar do contorno grosso */
+.workspace .program-inspector form :where(input:not([role="combobox"]), select, textarea):focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgb(67 56 202 / .14);
+}
+.workspace .program-inspector form :where(input, textarea)::placeholder { color: #98a2b3; }
+/* Select com seta própria: a seta padrão muda muito entre navegadores */
+.workspace .program-inspector form select {
+  appearance: none;
+  padding-right: 30px;
+  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23566176' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 9px center / 14px no-repeat;
+  cursor: pointer;
+}
+.workspace .program-inspector form textarea { min-height: 60px; }
+/* Rótulos menores e mais próximos do campo */
+.workspace-surface .program-inspector form label { gap: 4px; font-size: 12px; }
+.program-inspector .program-field-label { font-size: 12px; }
+.program-inspector .people-picker { gap: 4px; }
+.workspace-surface .program-inspector form fieldset { gap: 10px; padding: 12px 14px; border-radius: 8px; }
+.workspace-surface .program-inspector form .program-item-fields { gap: 10px 12px; }
+.workspace-surface .program-inspector form legend { font-size: 14px; }
+.workspace-surface .program-inspector form { gap: 12px; }
+/* A caixa de responsáveis acompanha a altura e o foco dos outros campos */
+.program-inspector .people-picker-box { min-width: 0; min-height: 36px; padding: 3px 6px; border-color: #c9d1de; border-radius: 6px; }
+.program-inspector .people-picker-box:hover { border-color: var(--input); }
+.program-inspector .people-picker-box:focus-within { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(67 56 202 / .14); }
+/* O campo de busca fica "invisível" dentro da caixa: quem tem borda é a caixa */
+.workspace .program-inspector .people-picker-box input {
+  /* width 0 + flex-grow: o campo ocupa só o espaço que sobra ao lado das etiquetas */
+  flex: 1 1 80px;
+  width: 0;
+  min-width: 0;
+  min-height: 26px;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 14px;
+}
