@@ -8,6 +8,27 @@ export type Program = {
   id: number; title: string; date: string; start_time: string | null; location: string | null
   // Token do link público; null quando o link está desativado.
   status: string; public_token: string | null; sections: Section[]
+  // Quando o programa foi gerado por uma repetição: id do programa de origem da série (só no detalhe).
+  series_program_id?: number | null
+}
+
+// Repetição semanal de um programa (EXT-02). O programa que guarda a regra é a "origem" da série.
+export type Recurrence = {
+  id: number; program_id: number; interval_weeks: number; ends_on: string; copy_people: boolean
+  // Datas da série que ainda não têm programa: é o que o botão "Gerar" vai criar.
+  pending_dates: string[]
+  occurrences: { id: number; title: string; date: string; status: string }[]
+}
+export type RecurrenceInput = { interval_weeks: number; ends_on: string; copy_people: boolean }
+
+// "2026-12-19" → "19/12/2026"
+export const formatDate = (date: string) => date.split('-').reverse().join('/')
+
+// Nome do dia da semana de uma data "AAAA-MM-DD" (ex.: "sábado").
+// Montamos a data com ano, mês e dia separados para o navegador não aplicar fuso horário (new Date('2026-12-19') seria UTC).
+export function weekdayName(date: string) {
+  const [year, month, day] = date.split('-').map(Number)
+  return new Date(year, month - 1, day).toLocaleDateString('pt-BR', { weekday: 'long' })
 }
 export const programStatuses = { draft: 'Rascunho', published: 'Publicado' }
 export const itemStatuses = { pending: 'Pendente', confirmed: 'Confirmado' }

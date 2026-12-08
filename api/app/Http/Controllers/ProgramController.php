@@ -54,7 +54,7 @@ class ProgramController extends Controller
     public function show(Request $request): ProgramResource
     {
         return new ProgramResource($this->findProgram($request, 'view')->load(['sections.items' => fn ($items) => $items
-            ->whereNull('parent_id')->orderBy('position')->orderBy('id')->with(['people', 'children.people'])]));
+            ->whereNull('parent_id')->orderBy('position')->orderBy('id')->with(['people', 'children.people'])])->load('occurrenceOf'));
     }
 
     public function update(Request $request): ProgramResource

@@ -10,6 +10,7 @@ use App\Http\Controllers\OrganizationInvitationController;
 use App\Http\Controllers\OrganizationMemberController;
 use App\Http\Controllers\PersonController;
 use App\Http\Controllers\ProgramController;
+use App\Http\Controllers\ProgramRecurrenceController;
 use App\Http\Controllers\ProgramStructureController;
 use App\Http\Controllers\ProgramTemplateController;
 use App\Http\Controllers\PublicProgramController;
@@ -56,6 +57,10 @@ Route::prefix('v1/organizations/{organization}')
         Route::delete('programs/{program}/public-link', [ProgramController::class, 'revokePublicLink'])->whereNumber('program');
         Route::post('programs/{program}/recalculate-times', [ProgramController::class, 'recalculateTimes'])->whereNumber('program');
         Route::post('programs/{program}/duplicate', [ProgramController::class, 'duplicate'])->whereNumber('program');
+        Route::get('programs/{program}/recurrence', [ProgramRecurrenceController::class, 'show'])->whereNumber('program');
+        Route::put('programs/{program}/recurrence', [ProgramRecurrenceController::class, 'update'])->whereNumber('program');
+        Route::delete('programs/{program}/recurrence', [ProgramRecurrenceController::class, 'destroy'])->whereNumber('program');
+        Route::post('programs/{program}/recurrence/generate', [ProgramRecurrenceController::class, 'generate'])->whereNumber('program');
         Route::get('templates', [ProgramTemplateController::class, 'index']);
         Route::post('templates', [ProgramTemplateController::class, 'store']);
         Route::get('templates/suggested', [ProgramTemplateController::class, 'suggested']);

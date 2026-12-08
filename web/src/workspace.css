@@ -807,3 +807,15 @@ body:has(.workspace-drawer[open]) { overflow: hidden; }
 .public-program-organization, .public-program-headline { margin: 0; color: var(--muted); }
 .public-program-headline::first-letter { text-transform: uppercase; }
 .public-program-notes { margin: 2px 0 0; color: var(--muted); font-size: 13px; font-style: italic; white-space: pre-line; }
+
+/* ===== Repetição semanal (EXT-02) ===== */
+.recurrence-panel { display: grid; gap: var(--space-2); }
+.recurrence-panel h3 { margin: 0; font-size: 16px; }
+.recurrence-panel select { margin-left: 6px; }
+.recurrence-occurrences h4 { margin: var(--space-2) 0 6px; font-size: 14px; }
+.recurrence-occurrences ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.recurrence-occurrences li { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.program-series-note { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; }
+/* Caixa de seleção na mesma linha do texto (os campos do inspetor ocupam a largura toda por padrão). */
+.workspace .program-inspector form .recurrence-check { display: flex; align-items: center; gap: 8px; }
+.workspace .program-inspector form .recurrence-check input { width: auto; min-height: 0; margin: 0; }

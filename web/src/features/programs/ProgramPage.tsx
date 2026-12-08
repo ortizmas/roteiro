@@ -10,6 +10,7 @@ import ActionIcon from './ActionIcon'
 import DuplicateProgramForm from './DuplicateProgramForm'
 import ProgramForm from './ProgramForm'
 import RecalculateTimesPanel from './RecalculateTimesPanel'
+import RecurrencePanel from './RecurrencePanel'
 import ShareMenu from './ShareMenu'
 import SortableList from './SortableList'
 import {
@@ -30,6 +31,7 @@ export default function ProgramPage({ slug, programId, organizationName, canEdit
   const location = useLocation()
   const [editor, setEditor] = useState<Editor>()
   const [duplicating, setDuplicating] = useState(false)
+  const [repeating, setRepeating] = useState(false)
   // Começa com o aviso que a tela anterior mandou no state da navegação, se houver.
   const [feedback, setFeedback] = useState(() => navigationFeedback(location.state))
   const base = organizationPath(slug)
@@ -83,7 +85,7 @@ export default function ProgramPage({ slug, programId, organizationName, canEdit
     const label = kind === 'program' ? 'programa' : kind === 'section' ? 'bloco' : 'item'
     return <>
       <button type="button" className="program-icon-button" aria-label={`Editar ${label}: ${record.title}`} title={`Editar ${label}`}
-        disabled={change.isPending} onClick={() => { setDuplicating(false); setEditor({ kind, url: path, record }) }}><ActionIcon name="edit" /></button>
+        disabled={change.isPending} onClick={() => { setDuplicating(false); setRepeating(false); setEditor({ kind, url: path, record }) }}><ActionIcon name="edit" /></button>
       {(kind !== 'program' || canDelete) && <button type="button" className="program-icon-button program-delete"
         aria-label={`Excluir ${label}: ${record.title}`} title={`Excluir ${label}`}
         disabled={change.isPending} onClick={() => remove(path)}><ActionIcon name="delete" /></button>}
@@ -146,9 +148,13 @@ export default function ProgramPage({ slug, programId, organizationName, canEdit
         + (program.location ? ' · ' + program.location : '')}
       actions={<div className="program-detail-actions">
         <ShareMenu key={program.id} program={program} programUrl={programUrl} canEdit={canEdit} onChanged={refresh} />
+        {/* Uma ocorrência não tem repetição própria: o link para a origem fica no aviso abaixo do cabeçalho. */}
+        {!program.series_program_id && <button type="button" className="program-icon-button" aria-expanded={repeating}
+          aria-label={`Repetir programa: ${program.title}`} title="Repetir toda semana"
+          onClick={() => { setEditor(undefined); setDuplicating(false); setRepeating(!repeating) }}><ActionIcon name="repeat" /></button>}
         {canEdit && <>
           <button type="button" className="program-icon-button" aria-label={`Duplicar programa: ${program.title}`} title="Duplicar programa"
-            disabled={change.isPending} onClick={() => { setEditor(undefined); setDuplicating(true) }}><ActionIcon name="copy" /></button>
+            disabled={change.isPending} onClick={() => { setEditor(undefined); setRepeating(false); setDuplicating(true) }}><ActionIcon name="copy" /></button>
           <button type="button" className="program-icon-button" disabled={saveAsTemplate.isPending}
             aria-label={`Salvar como modelo: ${program.title}`} title={saveAsTemplate.isPending ? 'Salvando modelo…' : 'Salvar como modelo'}
             onClick={() => { setFeedback(''); saveAsTemplate.mutate() }}><ActionIcon name="template" /></button>
@@ -174,6 +180,12 @@ export default function ProgramPage({ slug, programId, organizationName, canEdit
             await refresh()
             navigate(programPath(slug, newId), { state: { feedback: 'Programa duplicado como rascunho.' } })
           }} />}
+        {repeating && <RecurrencePanel key={program.id} program={program} programUrl={programUrl} slug={slug}
+          canEdit={canEdit} onClose={() => setRepeating(false)} onGenerated={refresh} />}
+        {program.series_program_id && <p className="program-series-note">
+          <ActionIcon name="repeat" /> Este programa faz parte de uma repetição semanal.{' '}
+          <Link to={programPath(slug, program.series_program_id)}>Ver programa de origem</Link>
+        </p>}
         {change.isError && <p role="alert">{errorMessage(change.error)}</p>}
         {saveAsTemplate.isError && <p role="alert">{errorMessage(saveAsTemplate.error)}</p>}
         {feedback && <p role="status">{feedback}</p>}

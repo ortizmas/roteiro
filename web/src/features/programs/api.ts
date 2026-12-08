@@ -1,6 +1,6 @@
 import { client } from '../auth/session'
 import { write } from '../organizations/management'
-import type { Program } from './program'
+import type { Program, Recurrence, RecurrenceInput } from './program'
 
 export type DuplicateProgramInput = { title: string; date: string; copy_people: boolean }
 
@@ -48,6 +48,30 @@ export async function revokePublicLink(programUrl: string) {
 export async function recalculateTimes(programUrl: string) {
   const response = await write('post', programUrl + '/recalculate-times')
   return (response.data as { data: Program }).data
+}
+
+// Repetição semanal (EXT-02). GET devolve { data: null } quando o programa não se repete.
+export async function getRecurrence(programUrl: string, signal?: AbortSignal) {
+  return (await client.get<{ data: Recurrence | null }>(programUrl + '/recurrence', { signal })).data.data
+}
+
+// PUT cria ou substitui a regra. Programas já gerados não mudam.
+export async function saveRecurrence(programUrl: string, input: RecurrenceInput) {
+  const response = await write('put', programUrl + '/recurrence', input)
+  return (response.data as { data: Recurrence }).data
+}
+
+// DELETE encerra a repetição; os programas já gerados continuam existindo.
+export async function deleteRecurrence(programUrl: string) {
+  await write('delete', programUrl + '/recurrence')
+}
+
+// POST .../generate cria só as datas que ainda faltam. Rodar de novo não duplica nada.
+// meta.created diz quantos programas foram criados nesta chamada.
+export async function generateOccurrences(programUrl: string) {
+  const response = await write('post', programUrl + '/recurrence/generate')
+  const body = response.data as { data: Recurrence; meta: { created: number } }
+  return { recurrence: body.data, created: body.meta.created }
 }
 
 // Endereço da página pública no próprio frontend (rota /p/:token do React Router).
