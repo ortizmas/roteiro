@@ -45,6 +45,7 @@ Route::prefix('v1/organizations/{organization}')
         Route::get('programs/{program}', [ProgramController::class, 'show'])->whereNumber('program');
         Route::put('programs/{program}', [ProgramController::class, 'update'])->whereNumber('program');
         Route::delete('programs/{program}', [ProgramController::class, 'destroy'])->whereNumber('program');
+        Route::post('programs/{program}/duplicate', [ProgramController::class, 'duplicate'])->whereNumber('program');
         Route::put('programs/{program}/sections/reorder', [ProgramStructureController::class, 'reorderSections'])->whereNumber('program');
         Route::put('sections/{section}/items/reorder', [ProgramStructureController::class, 'reorderItems'])->whereNumber('section');
         Route::post('programs/{program}/sections', [ProgramStructureController::class, 'storeSection'])->whereNumber('program');

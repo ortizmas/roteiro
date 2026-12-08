@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\DuplicateProgram;
+use App\Http\Requests\DuplicateProgramRequest;
 use App\Http\Resources\ProgramResource;
 use App\Models\Program;
 use Illuminate\Http\Request;
@@ -64,6 +66,15 @@ class ProgramController extends Controller
         $this->findProgram($request, 'deletePrograms')->delete();
 
         return response()->noContent();
+    }
+
+    public function duplicate(DuplicateProgramRequest $request, DuplicateProgram $action): ProgramResource
+    {
+        $original = $this->findProgram($request, 'editPrograms');
+        /** @var array{title?: string, date?: string, copy_people?: bool} $options */
+        $options = $request->validated();
+
+        return new ProgramResource($action->execute($original, $request->user(), $options)->refresh());
     }
 
     private function findProgram(Request $request, string $ability): Program

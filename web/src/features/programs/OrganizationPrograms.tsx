@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { client } from '../auth/session'
 import { errorMessage, organizationPath, write } from '../organizations/management'
+import DuplicateProgramForm from './DuplicateProgramForm'
 import ProgramForm from './ProgramForm'
 import { itemStatuses, programStatuses, type Item, type Program, type Section } from './program'
 import SortableList from './SortableList'
@@ -17,6 +18,7 @@ export default function OrganizationPrograms({ slug, canEdit, canDelete }: { slu
   const [status, setStatus] = useState('')
   const [id, setId] = useState<number>()
   const [editor, setEditor] = useState<Editor>()
+  const [duplicating, setDuplicating] = useState(false)
   const [feedback, setFeedback] = useState('')
   const base = organizationPath(slug)
   const url = base + '/programs'
@@ -62,7 +64,7 @@ export default function OrganizationPrograms({ slug, canEdit, canDelete }: { slu
     const label = kind === 'program' ? 'programa' : kind === 'section' ? 'bloco' : 'item'
     return <>
       <button type="button" className="program-icon-button" aria-label={`Editar ${label}: ${record.title}`} title={`Editar ${label}`}
-        disabled={change.isPending} onClick={() => setEditor({ kind, url: path, record })}><ActionIcon name="edit" /></button>
+        disabled={change.isPending} onClick={() => { setDuplicating(false); setEditor({ kind, url: path, record }) }}><ActionIcon name="edit" /></button>
       {(kind !== 'program' || canDelete) && <button type="button" className="program-icon-button program-delete"
         aria-label={`Excluir ${label}: ${record.title}`} title={`Excluir ${label}`}
         disabled={change.isPending} onClick={() => remove(path)}><ActionIcon name="delete" /></button>}
@@ -120,7 +122,7 @@ export default function OrganizationPrograms({ slug, canEdit, canDelete }: { slu
         <span>Programa</span><span>Data e status</span>
       </div>}
       <ul>{list.data.data.map((row) => <li key={row.id}>
-        <button aria-pressed={id === row.id} onClick={() => { setId(row.id); setEditor(undefined); setFeedback(''); change.reset() }}>
+        <button aria-pressed={id === row.id} onClick={() => { setId(row.id); setEditor(undefined); setDuplicating(false); setFeedback(''); change.reset() }}>
           <strong>{row.title}</strong>
           <span className="program-row-meta">
             <time dateTime={row.date}>{row.date.split('-').reverse().join('/')}</time>
@@ -154,8 +156,18 @@ export default function OrganizationPrograms({ slug, canEdit, canDelete }: { slu
       <h4>{program.title}</h4>
       <p>{program.date.split('-').reverse().join('/')}{program.start_time && ' · ' + program.start_time}{program.location && ' · ' + program.location}</p>
       {canEdit && <>{actions('program', url + '/' + program.id, program)}
+        <button type="button" className="program-icon-button" aria-label={`Duplicar programa: ${program.title}`} title="Duplicar programa"
+          disabled={change.isPending} onClick={() => { setEditor(undefined); setDuplicating(true) }}><ActionIcon name="copy" /></button>
         <button onClick={() => setEditor({ kind: 'section', url: url + '/' + program.id + '/sections' })}>Adicionar bloco</button>
       </>}
+      {canEdit && duplicating && <DuplicateProgramForm key={program.id} program={program} programUrl={url + '/' + program.id}
+        onCancel={() => setDuplicating(false)} onDuplicated={async (newId) => {
+          // Abre a cópia e recarrega a lista: a cópia é um programa novo, com outro id.
+          setDuplicating(false)
+          setId(newId)
+          setFeedback('Programa duplicado como rascunho.')
+          await refresh()
+        }} />}
       <SortableList rows={program.sections} enabled={canEdit && !change.isPending}
         onOrder={reorder(url + '/' + program.id + '/sections/reorder')} render={(section, controls) => <>
           <div className="program-item-row"><h5>{section.title}</h5>
