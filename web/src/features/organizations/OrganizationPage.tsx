@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type { NavIconName } from '../../components/NavIcon'
 import WorkspaceNavigation from '../../components/WorkspaceNavigation'
 import { client, session, status } from '../auth/session'
 import OrganizationPrograms from '../programs/OrganizationPrograms'
+import OrganizationTemplates from '../templates/OrganizationTemplates'
 import OrganizationEditForm from './OrganizationEditForm'
 import OrganizationMembers from './OrganizationMembers'
 import OrganizationPeople from './OrganizationPeople'
@@ -21,6 +22,7 @@ interface Area {
 export default function OrganizationPage() {
   const { slug } = useParams()
   const [params] = useSearchParams()
+  const navigate = useNavigate()
   const { data: user } = useQuery(session)
   const detail = useQuery({
     queryKey: ['organizations', slug],
@@ -58,6 +60,7 @@ export default function OrganizationPage() {
 
   const pages: Area[] = [
     { id: 'programas', icon: 'programs', title: 'Programas', description: 'Organize a programação, os blocos e os responsáveis.' },
+    { id: 'modelos', icon: 'templates', title: 'Modelos', description: 'Reaproveite estruturas de programa da instituição ou sugeridas.' },
     { id: 'pessoas', icon: 'people', title: 'Pessoas', description: 'Consulte as pessoas cadastradas na instituição.' },
     ...(canManage ? [
       { id: 'membros', icon: 'members', title: 'Membros', description: 'Gerencie os vínculos e papéis da equipe.' },
@@ -88,7 +91,10 @@ export default function OrganizationPage() {
           <p>{page.description}</p>
         </header>
         <div className="workspace-surface" data-area={page.id}>
-          {page.id === 'programas' && <OrganizationPrograms key={organization.slug} slug={organization.slug} canEdit={canManagePeople} canDelete={Boolean(canManage)} />}
+          {page.id === 'programas' && <OrganizationPrograms key={organization.slug} slug={organization.slug} canEdit={canManagePeople} canDelete={Boolean(canManage)}
+            initialProgramId={Number(params.get('programa')) || undefined} />}
+          {page.id === 'modelos' && <OrganizationTemplates key={organization.slug} slug={organization.slug} canManage={canManagePeople}
+            onProgramCreated={(programId) => navigate('?programa=' + programId)} />}
           {page.id === 'pessoas' && <OrganizationPeople key={organization.slug} slug={organization.slug} canManage={canManagePeople} />}
           {page.id === 'membros' && canManage && <OrganizationMembers key={organization.slug} slug={organization.slug} />}
           {page.id === 'configuracoes' && canManage && <OrganizationEditForm key={organization.slug} organization={organization} />}

@@ -163,6 +163,11 @@ Regras:
 | GET, POST | `/api/v1/organizations/{organization}/programs` | Lista (filtros: data, status) / cria |
 | GET, PUT, DELETE | `/api/v1/organizations/{organization}/programs/{program}` | Detalhe completo (blocos, itens, subitens, responsáveis) / edita / exclui |
 | POST | `/api/v1/organizations/{organization}/programs/{program}/duplicate` | Duplica blocos, itens e subitens como rascunho. Corpo opcional: `title`, `date` (`Y-m-d`), `copy_people` (padrão `false`). Responde 201 com o novo programa |
+| GET, POST | `/api/v1/organizations/{organization}/templates` | Lista os modelos da instituição (membros) / salva um programa como modelo (admin, editor). Corpo: `program_id` (programa da própria instituição), `title` opcional. O modelo é uma cópia sem data e sem responsáveis |
+| GET, DELETE | `/api/v1/organizations/{organization}/templates/{template}` | Estrutura do modelo / exclui (programas já gerados continuam existindo) |
+| POST | `/api/v1/organizations/{organization}/templates/{template}/apply` | Gera um programa rascunho independente. Corpo: `date` (`Y-m-d`, obrigatório), `title` opcional. Responde 201 com o programa |
+| GET | `/api/v1/organizations/{organization}/templates/suggested` | Modelos sugeridos para o tipo da instituição (`church`, `company`, `wedding`, `other`), com a estrutura completa |
+| POST | `/api/v1/organizations/{organization}/templates/suggested/{key}/apply` | Gera um programa rascunho a partir da sugestão. Mesmo corpo do item anterior. Chave de outro tipo retorna 404 |
 | POST | `/api/v1/organizations/{organization}/programs/{program}/sections` | Cria bloco |
 | PATCH, DELETE | `/api/v1/organizations/{organization}/sections/{section}` | Edita / exclui bloco |
 | PUT | `/api/v1/organizations/{organization}/programs/{program}/sections/reorder` | Reordena blocos |

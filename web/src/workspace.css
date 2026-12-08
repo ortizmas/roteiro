@@ -709,3 +709,14 @@ body:has(.workspace-drawer[open]) { overflow: hidden; }
   box-shadow: none;
   font-size: 14px;
 }
+
+/* Modelos: a prévia da estrutura usa listas compactas, sem as linhas divisórias das listas principais. */
+.template-list > h3 + .template-meta { margin-top: -4px; }
+.template-meta { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.template-list details { margin-top: 6px; color: var(--muted); font-size: 13px; }
+.template-list summary { cursor: pointer; width: fit-content; }
+.template-list details > div { margin-top: 8px; }
+.template-list details > div > strong { color: var(--ink); font-size: 13px; }
+.workspace-surface .template-list details li { padding: 2px 0; border-bottom: 0; }
+.template-list details ul { margin: 2px 0 0; padding-inline-start: 18px; list-style: disc; }
+.template-list form { margin-top: 10px; }

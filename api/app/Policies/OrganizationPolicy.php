@@ -38,6 +38,12 @@ class OrganizationPolicy
         return $this->editPrograms($user, $organization);
     }
 
+    /** Templates follow the "Gerenciar pessoas e modelos" row of the plan: admin and editor. */
+    public function manageTemplates(User $user, Organization $organization): bool
+    {
+        return $this->editPrograms($user, $organization);
+    }
+
     public function editPrograms(User $user, Organization $organization): bool
     {
         return $user->is_super_admin

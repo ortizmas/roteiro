@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { client } from '../auth/session'
 import { errorMessage, organizationPath, write } from '../organizations/management'
+import { saveProgramAsTemplate } from '../templates/api'
 import DuplicateProgramForm from './DuplicateProgramForm'
 import ProgramForm from './ProgramForm'
 import { itemStatuses, programStatuses, type Item, type Program, type Section } from './program'
@@ -11,12 +12,16 @@ import SortableList from './SortableList'
 
 type Editor = { kind: 'program' | 'section' | 'item'; url: string; record?: Program | Section | Item; parentId?: number }
 
-export default function OrganizationPrograms({ slug, canEdit, canDelete }: { slug: string; canEdit: boolean; canDelete: boolean }) {
+export default function OrganizationPrograms({ slug, canEdit, canDelete, initialProgramId }: {
+  slug: string; canEdit: boolean; canDelete: boolean
+  // Programa aberto ao entrar na tela (ex.: o que acabou de ser criado a partir de um modelo).
+  initialProgramId?: number
+}) {
   const cache = useQueryClient()
   const [page, setPage] = useState(1)
   const [date, setDate] = useState('')
   const [status, setStatus] = useState('')
-  const [id, setId] = useState<number>()
+  const [id, setId] = useState<number | undefined>(initialProgramId)
   const [editor, setEditor] = useState<Editor>()
   const [duplicating, setDuplicating] = useState(false)
   const [feedback, setFeedback] = useState('')
@@ -49,6 +54,14 @@ export default function OrganizationPrograms({ slug, canEdit, canDelete }: { slu
       await refresh()
     },
     onError: async () => { await refresh() },
+  })
+  const saveAsTemplate = useMutation({
+    mutationFn: (programId: number) => saveProgramAsTemplate(slug, programId),
+    onSuccess: async (template) => {
+      setFeedback(`Modelo “${template.title}” salvo. Ele aparece em Modelos.`)
+      // A lista de modelos em cache ficou desatualizada; invalidar força uma nova busca.
+      await cache.invalidateQueries({ queryKey: ['organizations', slug, 'templates'] })
+    },
   })
   const reorder = (path: string, parent_id?: number) => (ids: number[], expected_ids: number[]) => {
     setFeedback('')
@@ -149,6 +162,7 @@ export default function OrganizationPrograms({ slug, canEdit, canDelete }: { slu
         await refresh()
       }} />}
     {change.isError && <p role="alert">{errorMessage(change.error)}</p>}
+    {saveAsTemplate.isError && <p role="alert">{errorMessage(saveAsTemplate.error)}</p>}
     {feedback && <p role="status">{feedback}</p>}
     {id !== undefined && detail.isPending && <p role="status">Carregando programa…</p>}
     {detail.isError && <p role="alert">{errorMessage(detail.error)}</p>}
@@ -159,6 +173,9 @@ export default function OrganizationPrograms({ slug, canEdit, canDelete }: { slu
         <button type="button" className="program-icon-button" aria-label={`Duplicar programa: ${program.title}`} title="Duplicar programa"
           disabled={change.isPending} onClick={() => { setEditor(undefined); setDuplicating(true) }}><ActionIcon name="copy" /></button>
         <button onClick={() => setEditor({ kind: 'section', url: url + '/' + program.id + '/sections' })}>Adicionar bloco</button>
+        <button type="button" disabled={saveAsTemplate.isPending}
+          onClick={() => { setFeedback(''); saveAsTemplate.mutate(program.id) }}>
+          {saveAsTemplate.isPending ? 'Salvando modelo…' : 'Salvar como modelo'}</button>
       </>}
       {canEdit && duplicating && <DuplicateProgramForm key={program.id} program={program} programUrl={url + '/' + program.id}
         onCancel={() => setDuplicating(false)} onDuplicated={async (newId) => {

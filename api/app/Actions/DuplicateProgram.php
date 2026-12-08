@@ -14,23 +14,28 @@ class DuplicateProgram
     /**
      * Copies a program with its sections, items and subitems.
      * The copy is always an independent draft: new IDs, no public link.
+     * With "as_template" the copy becomes an institutional template (no date, no people),
+     * and copying a template without it generates a regular program from that template.
      *
-     * @param  array{title?: string, date?: string, copy_people?: bool}  $options
+     * @param  array{title?: string, date?: string, copy_people?: bool, as_template?: bool}  $options
      */
     public function execute(Program $original, User $user, array $options = []): Program
     {
         return $original->getConnection()->transaction(function () use ($original, $user, $options): Program {
-            $copyPeople = $options['copy_people'] ?? false;
+            $asTemplate = $options['as_template'] ?? false;
+            // Templates are generic: they never keep a date or the people assigned to items.
+            $copyPeople = ! $asTemplate && ($options['copy_people'] ?? false);
 
             $copy = new Program([
                 'title' => $options['title'] ?? $original->title.' (cópia)',
-                'date' => $options['date'] ?? $original->date,
+                'date' => $asTemplate ? null : ($options['date'] ?? $original->date),
                 'start_time' => $original->start_time,
                 'location' => $original->location,
                 'status' => 'draft',
             ]);
             $copy->organization_id = $original->organization_id;
             $copy->created_by = $user->id;
+            $copy->is_template = $asTemplate;
             $copy->save();
 
             $sections = $original->sections()
