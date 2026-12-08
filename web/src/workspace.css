@@ -721,19 +721,53 @@ body:has(.workspace-drawer[open]) { overflow: hidden; }
 .template-list details ul { margin: 2px 0 0; padding-inline-start: 18px; list-style: disc; }
 .template-list form { margin-top: 10px; }
 
-/* Exportação (WhatsApp e PDF) no detalhe do programa */
-.program-export { margin: 8px 0 14px; }
-.program-export textarea {
-  display: block; width: 100%; margin: 6px 0; padding: 10px; resize: vertical;
-  border: 1px solid var(--line); border-radius: 8px; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+/* Cabeçalho do detalhe do programa: título + barra compacta de ações em uma linha */
+.program-detail-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
+.program-detail-head h4 { margin: 0; }
+.program-detail-head p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.program-detail-actions { display: flex; align-items: center; gap: 2px; margin-inline-start: auto; }
+.workspace .program-detail .program-detail-actions button.program-icon-button { color: var(--muted); }
+/* No celular a barra desce para baixo do título; alinhada à esquerda ela fica ao alcance do polegar */
+@media (max-width: 480px) {
+  .program-detail-actions { margin-inline-start: 0; }
+  .share-menu-panel { right: auto; left: 0; }
 }
 
-/* Link público (USO-04) */
-.program-public-link { margin: 8px 0 14px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
-.program-public-link h5 { margin: 0 0 6px; }
-.program-public-link p { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
-.program-public-link input { display: block; width: 100%; margin: 0 0 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
-.program-public-link .program-public-warning { color: #b44d12; }
+/* Barra de estrutura: "Adicionar bloco" e "Recalcular horários" logo acima dos blocos */
+.program-structure-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 14px 0 10px; }
+.workspace .program-detail .program-structure-bar button { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.program-structure-hint { color: var(--muted); font-size: 13px; }
+.workspace-surface .program-structure-bar [role] { flex-basis: 100%; margin: 0; }
+
+/* Menu "Compartilhar": exportação (USO-03) e link público (USO-04) num painel flutuante */
+.share-menu { position: relative; }
+.workspace .program-detail button.share-menu-trigger { display: inline-flex; align-items: center; gap: 6px; margin: 0 4px 0 0; }
+.share-menu-panel {
+  position: absolute; z-index: 30; top: calc(100% + 6px); right: 0;
+  width: min(340px, calc(100vw - 32px)); padding: 6px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
+  box-shadow: 0 12px 32px rgba(20, 24, 40, .16);
+}
+.share-menu-section { padding: 8px; }
+.share-menu-section + .share-menu-section { border-top: 1px solid var(--line); }
+.share-menu-section h5 { margin: 0 0 6px; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.share-menu-section > p:not([role]) { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+.workspace .program-detail button.share-menu-item {
+  display: flex; align-items: center; gap: 8px; width: 100%; margin: 0;
+  border-color: transparent; background: transparent; text-align: start;
+}
+.workspace .program-detail button.share-menu-item:hover:not(:disabled) { background: var(--secondary); }
+.share-menu-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.workspace .program-detail .share-menu-row button { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.share-menu-row a { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; font-size: 14px; }
+.workspace .program-detail button.share-menu-danger { color: var(--destructive); }
+.share-menu-section input { display: block; width: 100%; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+.share-menu-section .share-menu-warning { margin: 6px 0 0; color: #b44d12; font-size: 13px; }
+.share-menu-section textarea {
+  display: block; width: 100%; margin: 6px 0 0; padding: 10px; resize: vertical;
+  border: 1px solid var(--line); border-radius: 8px; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.workspace-surface .share-menu-section [role] { margin: 6px 0 0; font-size: 13px; }
 
 .public-program { max-width: 760px; margin: 0 auto; padding: clamp(16px, 4vw, 40px); }
 .public-program h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: -.02em; }

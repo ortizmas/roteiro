@@ -44,5 +44,11 @@ export async function revokePublicLink(programUrl: string) {
   return (response.data as { data: Program }).data
 }
 
+// POST .../recalculate-times: a API reescreve os horários a partir das durações e devolve o programa completo.
+export async function recalculateTimes(programUrl: string) {
+  const response = await write('post', programUrl + '/recalculate-times')
+  return (response.data as { data: Program }).data
+}
+
 // Endereço da página pública no próprio frontend (rota /p/:token do React Router).
 export const publicProgramLink = (token: string) => window.location.origin + '/p/' + token

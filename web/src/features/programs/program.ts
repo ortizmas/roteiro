@@ -11,3 +11,22 @@ export type Program = {
 }
 export const programStatuses = { draft: 'Rascunho', published: 'Publicado' }
 export const itemStatuses = { pending: 'Pendente', confirmed: 'Confirmado' }
+
+// Soma minutos a um horário "HH:MM" e devolve no mesmo formato (passando da meia-noite, volta para 00:00).
+// Usada pelo formulário de itens (sugestão do próximo horário) e pela prévia do recálculo.
+export function addMinutes(time: string, minutes: number) {
+  const [hours, mins] = time.split(':').map(Number)
+  const total = (hours * 60 + mins + minutes) % (24 * 60)
+  return String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0')
+}
+
+// Prévia do recálculo de horários, com a mesma regra da API: parte do início do programa,
+// soma só as durações dos itens de primeiro nível e ignora os itens sem duração.
+// Devolve o horário em que o último item com duração termina, ou undefined se não há o que recalcular.
+export function recalculatedEnd(program: Program) {
+  if (!program.start_time) return undefined
+  const durations = program.sections.flatMap((section) => section.items)
+    .map((item) => item.duration_minutes ?? 0).filter((minutes) => minutes > 0)
+  if (durations.length === 0) return undefined
+  return addMinutes(program.start_time, durations.reduce((sum, minutes) => sum + minutes, 0))
+}

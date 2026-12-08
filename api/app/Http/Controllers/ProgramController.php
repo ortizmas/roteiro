@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Actions\DuplicateProgram;
 use App\Actions\ExportProgram;
 use App\Actions\ManageProgramPublicLink;
+use App\Actions\RecalculateProgramTimes;
 use App\Http\Requests\DuplicateProgramRequest;
 use App\Http\Resources\ProgramResource;
 use App\Models\Program;
@@ -109,6 +110,23 @@ class ProgramController extends Controller
     public function revokePublicLink(Request $request, ManageProgramPublicLink $link): ProgramResource
     {
         return new ProgramResource($link->revoke($this->findProgram($request, 'editPrograms')));
+    }
+
+    /**
+     * Recalculates item times from their durations. Only runs when requested (never on reorder).
+     * Answers with the full detail, like show(), so the screen can redraw at once.
+     */
+    public function recalculateTimes(Request $request, RecalculateProgramTimes $recalculate): ProgramResource
+    {
+        $program = $this->findProgram($request, 'editPrograms');
+
+        // Locks the program row while the times are rewritten, the same way the structure edits do,
+        // so a reorder sent at the same moment waits instead of mixing with this one.
+        $program->getConnection()->transaction(function () use ($program, $recalculate): void {
+            $recalculate->execute(Program::query()->lockForUpdate()->findOrFail($program->id));
+        }, 3);
+
+        return $this->show($request);
     }
 
     private function findProgram(Request $request, string $ability): Program

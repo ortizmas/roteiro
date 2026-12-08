@@ -53,7 +53,7 @@ Este programa real guia o modelo de dados e vira o seeder de demonstração.
 11. Modelos de programa por instituição e modelos sugeridos por tipo (igreja, empresa, casamento).
 12. Exportar texto formatado para WhatsApp (negrito com `*`), PDF e link público somente leitura (`public_token`).
 13. Convite de membros por e-mail com papel definido.
-14. Recalcular horários dos itens a partir de `duration_minutes` ao reordenar.
+14. Recalcular horários dos itens a partir de `duration_minutes` quando solicitado (reordenar nunca altera horários).
 
 ### Fase 3: Extras
 15. Biblioteca de músicas por instituição com autocompletar.
@@ -165,6 +165,7 @@ Regras:
 | GET, POST | `/api/v1/organizations/{organization}/programs` | Lista (filtros: data, status) / cria |
 | GET, PUT, DELETE | `/api/v1/organizations/{organization}/programs/{program}` | Detalhe completo (blocos, itens, subitens, responsáveis) / edita / exclui |
 | POST, DELETE | `/api/v1/organizations/{organization}/programs/{program}/public-link` | Gera ou regenera (o link anterior deixa de funcionar) / desativa o link público. Admin e editor. Responde com o programa, incluindo `public_token` (token aleatório de 48 letras e dígitos, ou `null`). O detalhe do programa também devolve `public_token` para qualquer membro |
+| POST | `/api/v1/organizations/{organization}/programs/{program}/recalculate-times` | Recalcula os horários a partir das durações, só quando solicitado (reordenar nunca altera horários). Admin e editor. Sem corpo. Parte do `start_time` do programa e percorre os itens de primeiro nível na ordem persistida (bloco, depois item): item com `duration_minutes` recebe o horário corrente e avança o relógio; item sem duração mantém o horário que tinha (mesmo vazio) e não avança o relógio; subitens não mudam. Passando da meia-noite, volta para 00:00. Programa sem `start_time` retorna 422 no campo `start_time`. Responde com o detalhe completo do programa |
 | POST | `/api/v1/organizations/{organization}/programs/{program}/duplicate` | Duplica blocos, itens e subitens como rascunho. Corpo opcional: `title`, `date` (`Y-m-d`), `copy_people` (padrão `false`). Responde 201 com o novo programa |
 | GET | `/api/v1/organizations/{organization}/programs/{program}/export/whatsapp` | Texto para WhatsApp na ordem persistida (título e blocos em `*negrito*`, observações e “pendente” em `_itálico_`). Responde `{ "data": { "format": "whatsapp", "text": "..." } }`. Qualquer membro (inclusive viewer) |
 | GET | `/api/v1/organizations/{organization}/programs/{program}/export/pdf` | Baixa o PDF (A4, dompdf, fonte DejaVu Sans) como `attachment`, nome `<titulo>-<data>.pdf`. Qualquer membro (inclusive viewer) |

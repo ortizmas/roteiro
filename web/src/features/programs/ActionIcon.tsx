@@ -5,6 +5,12 @@ const paths = {
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
   up: 'm6 14 6-6 6 6',
   down: 'm6 10 6 6 6-6',
+  share: 'M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13',
+  message: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z',
+  download: 'M12 3v12m-5-5 5 5 5-5M5 21h14',
+  external: 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5',
+  template: 'M6 3h12v18l-6-4-6 4Z',
+  clock: 'M12 7v5l3 2M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9Z',
   grip: 'M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01',
 }
 

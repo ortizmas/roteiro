@@ -4,7 +4,7 @@ import { client } from '../auth/session'
 import { errorMessage, write } from '../organizations/management'
 
 import PeoplePicker from './PeoplePicker'
-import { itemStatuses, programStatuses, type Item, type Person, type Program, type Section } from './program'
+import { addMinutes, itemStatuses, programStatuses, type Item, type Person, type Program, type Section } from './program'
 
 // initial: opção que vem marcada ao cadastrar (na edição vale o valor salvo).
 type Field = { name: string; label: string; type?: string; required?: boolean; options?: Record<string, string>; initial?: string }
@@ -17,13 +17,6 @@ const fields: Record<'program' | 'section' | 'item', Field[]> = {
   section: [title],
   item: [title, start, { name: 'duration_minutes', label: 'Duração (min)', type: 'number' },
     { name: 'status', label: 'Status', options: itemStatuses, initial: 'confirmed' }, { name: 'notes', label: 'Observações' }],
-}
-
-// Soma minutos a um horário "HH:MM" e devolve no mesmo formato (passando da meia-noite, volta para 00:00).
-function addMinutes(time: string, minutes: number) {
-  const [hours, mins] = time.split(':').map(Number)
-  const total = (hours * 60 + mins + minutes) % (24 * 60)
-  return String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0')
 }
 
 export default function ProgramForm({ kind, method, url, record, parentId, peopleUrl, label, onSaved, onCancel }: {

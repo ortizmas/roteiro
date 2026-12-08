@@ -53,6 +53,7 @@ Route::prefix('v1/organizations/{organization}')
         Route::get('programs/{program}/export/pdf', [ProgramController::class, 'exportPdf'])->whereNumber('program');
         Route::post('programs/{program}/public-link', [ProgramController::class, 'regeneratePublicLink'])->whereNumber('program');
         Route::delete('programs/{program}/public-link', [ProgramController::class, 'revokePublicLink'])->whereNumber('program');
+        Route::post('programs/{program}/recalculate-times', [ProgramController::class, 'recalculateTimes'])->whereNumber('program');
         Route::post('programs/{program}/duplicate', [ProgramController::class, 'duplicate'])->whereNumber('program');
         Route::get('templates', [ProgramTemplateController::class, 'index']);
         Route::post('templates', [ProgramTemplateController::class, 'store']);

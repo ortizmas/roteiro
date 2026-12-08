@@ -6,9 +6,9 @@ import { client } from '../auth/session'
 import { errorMessage, organizationPath, write } from '../organizations/management'
 import { saveProgramAsTemplate } from '../templates/api'
 import DuplicateProgramForm from './DuplicateProgramForm'
-import ExportProgramPanel from './ExportProgramPanel'
 import ProgramForm from './ProgramForm'
-import PublicLinkPanel from './PublicLinkPanel'
+import RecalculateTimesPanel from './RecalculateTimesPanel'
+import ShareMenu from './ShareMenu'
 import { itemStatuses, programStatuses, type Item, type Program, type Section } from './program'
 import SortableList from './SortableList'
 
@@ -169,18 +169,30 @@ export default function OrganizationPrograms({ slug, canEdit, canDelete, initial
     {id !== undefined && detail.isPending && <p role="status">Carregando programa…</p>}
     {detail.isError && <p role="alert">{errorMessage(detail.error)}</p>}
     {program && !detail.isError && <section className="program-detail">
-      <h4>{program.title}</h4>
-      <p>{program.date.split('-').reverse().join('/')}{program.start_time && ' · ' + program.start_time}{program.location && ' · ' + program.location}</p>
-      <ExportProgramPanel key={program.id} program={program} programUrl={url + '/' + program.id} />
-      <PublicLinkPanel key={'public-' + program.id} program={program} programUrl={url + '/' + program.id} canEdit={canEdit} onChanged={refresh} />
-      {canEdit && <>{actions('program', url + '/' + program.id, program)}
-        <button type="button" className="program-icon-button" aria-label={`Duplicar programa: ${program.title}`} title="Duplicar programa"
-          disabled={change.isPending} onClick={() => { setEditor(undefined); setDuplicating(true) }}><ActionIcon name="copy" /></button>
-        <button onClick={() => setEditor({ kind: 'section', url: url + '/' + program.id + '/sections' })}>Adicionar bloco</button>
-        <button type="button" disabled={saveAsTemplate.isPending}
-          onClick={() => { setFeedback(''); saveAsTemplate.mutate(program.id) }}>
-          {saveAsTemplate.isPending ? 'Salvando modelo…' : 'Salvar como modelo'}</button>
-      </>}
+      {/* Cabeçalho: título à esquerda e uma barra compacta de ações à direita (quebra de linha no celular). */}
+      <header className="program-detail-head">
+        <div>
+          <h4>{program.title}</h4>
+          <p>{program.date.split('-').reverse().join('/')}{program.start_time && ' · ' + program.start_time}{program.location && ' · ' + program.location}</p>
+        </div>
+        <div className="program-detail-actions">
+          <ShareMenu key={program.id} program={program} programUrl={url + '/' + program.id} canEdit={canEdit} onChanged={refresh} />
+          {canEdit && <>
+            <button type="button" className="program-icon-button" aria-label={`Duplicar programa: ${program.title}`} title="Duplicar programa"
+              disabled={change.isPending} onClick={() => { setEditor(undefined); setDuplicating(true) }}><ActionIcon name="copy" /></button>
+            <button type="button" className="program-icon-button" disabled={saveAsTemplate.isPending}
+              aria-label={`Salvar como modelo: ${program.title}`} title={saveAsTemplate.isPending ? 'Salvando modelo…' : 'Salvar como modelo'}
+              onClick={() => { setFeedback(''); saveAsTemplate.mutate(program.id) }}><ActionIcon name="template" /></button>
+            {actions('program', url + '/' + program.id, program)}
+          </>}
+        </div>
+      </header>
+      {/* Barra de estrutura: ações que mexem nos blocos e itens ficam logo acima deles. */}
+      {canEdit && <div className="program-structure-bar">
+        <button type="button" onClick={() => setEditor({ kind: 'section', url: url + '/' + program.id + '/sections' })}>
+          <ActionIcon name="add" /> Adicionar bloco</button>
+        <RecalculateTimesPanel key={'times-' + program.id} program={program} programUrl={url + '/' + program.id} onChanged={refresh} />
+      </div>}
       {canEdit && duplicating && <DuplicateProgramForm key={program.id} program={program} programUrl={url + '/' + program.id}
         onCancel={() => setDuplicating(false)} onDuplicated={async (newId) => {
           // Abre a cópia e recarrega a lista: a cópia é um programa novo, com outro id.

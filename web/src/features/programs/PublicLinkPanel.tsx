@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { errorMessage } from '../organizations/management'
+import ActionIcon from './ActionIcon'
 import { publicProgramLink, regeneratePublicLink, revokePublicLink } from './api'
 import type { Program } from './program'
 
@@ -23,25 +24,27 @@ export default function PublicLinkPanel({ program, programUrl, canEdit, onChange
 
   if (!link && !canEdit) return null
 
-  return <div className="program-public-link">
+  return <div className="share-menu-section">
     <h5>Link público</h5>
     {link ? <>
       <input readOnly value={link} aria-label="Link público do programa" onFocus={(event) => event.target.select()} />
       {program.status !== 'published' &&
-        <p className="program-public-warning">O link só mostra o programa quando ele estiver publicado.</p>}
+        <p className="share-menu-warning">O link só mostra o programa quando ele estiver publicado.</p>}
+      <div className="share-menu-row">
+        <button type="button" onClick={async () => setCopied(await copy(link))}><ActionIcon name="copy" /> Copiar link</button>
+        <a href={link} target="_blank" rel="noreferrer"><ActionIcon name="external" /> Abrir</a>
+      </div>
     </> : <p>Gere um link para qualquer pessoa ver o programa, sem precisar entrar no sistema.</p>}
-    <div className="member-role-actions">
-      {link && <button type="button" onClick={async () => setCopied(await copy(link))}>Copiar link</button>}
-      {link && <a href={link} target="_blank" rel="noreferrer">Abrir</a>}
-      {canEdit && <button type="button" disabled={change.isPending} onClick={() => {
+    {copied && <p role="status">Link copiado.</p>}
+    {canEdit && <div className="share-menu-row">
+      <button type="button" disabled={change.isPending} onClick={() => {
         // Regenerar quebra o link já enviado, então pedimos confirmação.
         if (!link || window.confirm('O link atual vai parar de funcionar. Gerar um novo link?')) change.mutate('regenerate')
-      }}>{link ? 'Gerar novo link' : 'Gerar link público'}</button>}
-      {canEdit && link && <button type="button" disabled={change.isPending} onClick={() => {
+      }}>{link ? 'Gerar novo link' : 'Gerar link público'}</button>
+      {link && <button type="button" className="share-menu-danger" disabled={change.isPending} onClick={() => {
         if (window.confirm('Desativar o link público? Quem tiver o link não verá mais o programa.')) change.mutate('revoke')
       }}>Desativar link</button>}
-    </div>
-    {copied && <p role="status">Link copiado.</p>}
+    </div>}
     {change.isError && <p role="alert">{errorMessage(change.error)}</p>}
   </div>
 }
