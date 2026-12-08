@@ -80,6 +80,8 @@ export default function OrganizationPrograms({ slug, canEdit, canDelete }: { slu
           </span>
           {item.duration_minutes && <span>{item.duration_minutes} min</span>}
           {item.people.length > 0 && <span>{item.people.map((person) => person.name).join(', ')}</span>}
+          {/* Observações ficam na mesma linha; o texto abre flutuando para não empurrar a linha */}
+          {item.notes && <details className="program-item-notes"><summary>Observações</summary><p>{item.notes}</p></details>}
         </div>
         {canEdit && <div className="program-row-actions">
           {controls}
@@ -89,7 +91,6 @@ export default function OrganizationPrograms({ slug, canEdit, canDelete }: { slu
             onClick={() => setEditor({ kind: 'item', url: itemsUrl, parentId: item.id })}><ActionIcon name="add" /></button>}
         </div>}
       </div>
-      {item.notes && <details className="program-item-notes"><summary>Observações</summary><p>{item.notes}</p></details>}
       {item.subitems && item.subitems.length > 0 && <SortableList rows={item.subitems} enabled={canEdit && !change.isPending}
         onOrder={reorder(itemsUrl + '/reorder', item.id)} render={(child, childControls) => renderItem(child, section, childControls)} />}
     </>

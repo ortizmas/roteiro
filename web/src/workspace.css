@@ -442,8 +442,26 @@ body:has(.workspace-drawer[open]) { overflow: hidden; }
   color: var(--destructive);
   background: var(--destructive-surface);
 }
-.program-item-notes summary { cursor: pointer; }
-.program-item-notes p { margin: 4px 0; white-space: pre-wrap; }
+/* Observações: item do flex da linha, centralizado como os demais dados */
+.program-item-notes { position: relative; flex: none; }
+.program-item-notes summary { cursor: pointer; white-space: nowrap; overflow-wrap: normal; }
+/* O texto aberto flutua abaixo do resumo, sem alterar a altura da linha */
+.program-item-notes p {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 10;
+  width: max-content;
+  max-width: min(360px, calc(100vw - 32px));
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-surface);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-surface);
+  white-space: pre-wrap;
+}
 .workspace-surface .program-sort-actions [draggable] { display: inline-flex; padding: 5px; }
 
 .workspace-surface .program-item-fields {
