@@ -150,6 +150,8 @@ Regras:
 | GET, PUT | `/api/v1/organizations/{organization}` | Detalhe / edita |
 | GET, POST | `/api/v1/organizations/{organization}/members` | Lista / adiciona membro com papel |
 | PATCH, DELETE | `/api/v1/organizations/{organization}/members/{user}` | Altera papel / remove |
+| GET, POST | `/api/v1/organizations/{organization}/invitations` | Lista os convites pendentes (não aceitos; os vencidos vêm com `expired: true`) / convida por e-mail. Admin e super admin. Corpo: `email`, `role`. E-mail de quem já é membro retorna 422 no campo `email`. Um novo convite para o mesmo e-mail substitui o pendente (o link anterior deixa de funcionar). Responde 201 com `id`, `email`, `role`, `expires_at`, `expired`, `invited_by`, `created_at`; o token nunca volta na API, só vai no e-mail |
+| DELETE | `/api/v1/organizations/{organization}/invitations/{invitation}` | Cancela convite pendente. Id de outra instituição retorna 404 |
 
 **Pessoas**
 | Método | Rota | Descrição |
@@ -184,6 +186,12 @@ Regras:
 | GET, POST | `/api/v1/admin/organizations` | Lista / cria instituição |
 | PATCH | `/api/v1/admin/organizations/{organization}/suspend` | Suspende ou reativa |
 | GET | `/api/v1/admin/users` | Lista usuários |
+
+**Convites (link do e-mail)**
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/api/v1/invitations/{token}` | Sem login. Resumo do convite: `email`, `role`, `expires_at`, `organization.name`. Token de 64 letras e dígitos, guardado no banco só como SHA-256. 404 `{ "message": "Convite não encontrado." }` para token desconhecido, usado, cancelado, substituído ou de instituição suspensa; 410 para convite vencido (validade de 7 dias). Limite de 30 requisições por minuto. No frontend, a página fica em `/convites/:token` |
+| POST | `/api/v1/invitations/{token}/accept` | Exige login com o mesmo e-mail do convite (sem diferenciar maiúsculas). Vincula o usuário com o papel do convite e marca o convite como usado (uso único). Responde `{ "data": { "organization": {...}, "role": "..." } }`. Erros: 404 (inválido ou já usado), 410 (vencido), 403 (outro e-mail ou instituição suspensa), 409 (já é membro: o vínculo existente nunca é alterado) |
 
 **Público (sem login)**
 | Método | Rota | Descrição |

@@ -23,6 +23,12 @@ class Organization extends Model
         return $this->belongsToMany(User::class)->withPivot('role');
     }
 
+    /** @return HasMany<OrganizationInvitation, $this> */
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(OrganizationInvitation::class);
+    }
+
     /** @return HasMany<Person, $this> */
     public function people(): HasMany
     {

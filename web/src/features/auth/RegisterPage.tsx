@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { registerSchema } from './register-schema'
 import AuthField from './AuthField'
 import { setAuthFormErrors } from './form-errors'
@@ -8,6 +8,8 @@ import { authPath, client, csrf } from './session'
 
 export default function RegisterPage() {
   const navigate = useNavigate()
+  // Repassamos o destino (ex.: o convite) para o login devolver a pessoa ao lugar certo.
+  const from = useLocation().state?.from
   const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm({
     resolver: zodResolver(registerSchema),
   })
@@ -16,7 +18,7 @@ export default function RegisterPage() {
     try {
       await csrf()
       await client.post(authPath + '/register', values)
-      navigate('/login', { replace: true, state: { notice: 'Conta criada. Entre com seu e-mail e senha.' } })
+      navigate('/login', { replace: true, state: { notice: 'Conta criada. Entre com seu e-mail e senha.', from } })
     } catch (error) {
       setAuthFormErrors(error, ['name', 'email', 'password', 'password_confirmation'], setError)
     }
@@ -34,7 +36,7 @@ export default function RegisterPage() {
         {errors.root && <p role="alert">{errors.root.message}</p>}
         <button disabled={isSubmitting}>{isSubmitting ? 'Aguarde…' : 'Criar conta'}</button>
       </form>
-      <Link to="/login">Já tenho uma conta</Link>
+      <Link to="/login" state={{ from }}>Já tenho uma conta</Link>
     </>
   )
 }

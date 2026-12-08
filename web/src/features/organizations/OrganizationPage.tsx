@@ -4,6 +4,7 @@ import type { NavIconName } from '../../components/NavIcon'
 import WorkspaceNavigation from '../../components/WorkspaceNavigation'
 import { client, session, status } from '../auth/session'
 import OrganizationPrograms from '../programs/OrganizationPrograms'
+import OrganizationInvitations from '../invitations/OrganizationInvitations'
 import OrganizationTemplates from '../templates/OrganizationTemplates'
 import OrganizationEditForm from './OrganizationEditForm'
 import OrganizationMembers from './OrganizationMembers'
@@ -96,7 +97,10 @@ export default function OrganizationPage() {
           {page.id === 'modelos' && <OrganizationTemplates key={organization.slug} slug={organization.slug} canManage={canManagePeople}
             onProgramCreated={(programId) => navigate('?programa=' + programId)} />}
           {page.id === 'pessoas' && <OrganizationPeople key={organization.slug} slug={organization.slug} canManage={canManagePeople} />}
-          {page.id === 'membros' && canManage && <OrganizationMembers key={organization.slug} slug={organization.slug} />}
+          {page.id === 'membros' && canManage && <>
+            <OrganizationMembers key={organization.slug} slug={organization.slug} />
+            <OrganizationInvitations key={organization.slug + '-convites'} slug={organization.slug} />
+          </>}
           {page.id === 'configuracoes' && canManage && <OrganizationEditForm key={organization.slug} organization={organization} />}
         </div>
       </section>

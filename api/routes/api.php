@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\OrganizationController;
+use App\Http\Controllers\OrganizationInvitationController;
 use App\Http\Controllers\OrganizationMemberController;
 use App\Http\Controllers\PersonController;
 use App\Http\Controllers\ProgramController;
@@ -77,12 +79,21 @@ Route::prefix('v1/organizations/{organization}')
         Route::post('members', [OrganizationMemberController::class, 'store']);
         Route::patch('members/{user}', [OrganizationMemberController::class, 'update'])->whereNumber('user');
         Route::delete('members/{user}', [OrganizationMemberController::class, 'destroy'])->whereNumber('user');
+        Route::get('invitations', [OrganizationInvitationController::class, 'index']);
+        Route::post('invitations', [OrganizationInvitationController::class, 'store'])->middleware('throttle:20,1');
+        Route::delete('invitations/{invitation}', [OrganizationInvitationController::class, 'destroy'])->whereNumber('invitation');
     });
 
 // Public read-only link: no login. The throttle makes guessing tokens even less practical.
 Route::get('v1/public/programs/{token}', [PublicProgramController::class, 'show'])
     ->where('token', '[A-Za-z0-9]+')
     ->middleware('throttle:60,1');
+
+// Invitation link from the e-mail: anyone with the token sees the summary; accepting requires login.
+Route::prefix('v1/invitations/{token}')->where(['token' => '[A-Za-z0-9]+'])->group(function (): void {
+    Route::get('/', [InvitationController::class, 'show'])->middleware('throttle:30,1');
+    Route::post('accept', [InvitationController::class, 'accept'])->middleware(['auth:sanctum', 'throttle:10,1']);
+});
 
 Route::prefix('v1/admin')
     ->middleware(['auth:sanctum', 'can:create,'.Organization::class])

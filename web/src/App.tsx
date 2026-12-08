@@ -3,7 +3,7 @@ import { BrowserRouter, Link, Navigate, Route, Outlet, Routes, useLocation, useM
 import { lazy, Suspense } from 'react'
 import LoginPage from './features/auth/LoginPage'
 import RegisterPage from './features/auth/RegisterPage'
-import { authPath, client, csrf, session, status } from './features/auth/session'
+import { authPath, client, csrf, returnPath, session, status } from './features/auth/session'
 import InstitutionCard from './features/organizations/InstitutionCard'
 import WorkspaceNavigation from './components/WorkspaceNavigation'
 import './workspace.css'
@@ -11,11 +11,13 @@ import './workspace.css'
 const OrganizationPage = lazy(() => import('./features/organizations/OrganizationPage'))
 const AdminPage = lazy(() => import('./features/admin/AdminPage'))
 const PublicProgramPage = lazy(() => import('./features/public/PublicProgramPage'))
+const InvitationPage = lazy(() => import('./features/invitations/InvitationPage'))
 const queryClient = new QueryClient()
 
 function GuestRoutes() {
   const { data } = useQuery(session)
-  return data ? <Navigate to="/painel" replace /> : (
+  const location = useLocation()
+  return data ? <Navigate to={returnPath(location.state)} replace /> : (
     <main className="auth-shell">
       <aside className="auth-brand-panel">
         <Link to="/login" className="workspace-brand"><span aria-hidden="true">R</span>Roteiro</Link>
@@ -143,6 +145,7 @@ export default function App() {
             <Route path="/o/:slug" element={<Suspense fallback={<p role="status">Carregando instituição…</p>}><OrganizationPage /></Suspense>} />
           </Route>
           {/* Fora do Panel: a página pública não verifica sessão nem redireciona para o login. */}
+          <Route path="/convites/:token" element={<Suspense fallback={<p role="status">Carregando convite…</p>}><InvitationPage /></Suspense>} />
           <Route path="/p/:token" element={<Suspense fallback={<p role="status">Carregando programa…</p>}><PublicProgramPage /></Suspense>} />
           <Route path="*" element={<Navigate to="/painel" replace />} />
         </Routes>

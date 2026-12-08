@@ -5,7 +5,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 import AuthField from './AuthField'
 import { setAuthFormErrors } from './form-errors'
-import { authPath, client, csrf, session } from './session'
+import { authPath, client, csrf, returnPath, session } from './session'
 
 const loginSchema = z.object({
   email: z.string().trim().email('Informe um e-mail válido.').max(255),
@@ -32,7 +32,7 @@ export default function LoginPage() {
         setError('root', { message: 'A sessão não foi iniciada. Tente entrar novamente.' })
         return
       }
-      navigate('/painel', { replace: true })
+      navigate(returnPath(location.state), { replace: true })
     } catch (error) {
       setAuthFormErrors(error, ['email', 'password'], setError)
     }
@@ -48,7 +48,7 @@ export default function LoginPage() {
         {errors.root && <p role="alert">{errors.root.message}</p>}
         <button disabled={isSubmitting}>{isSubmitting ? 'Aguarde…' : 'Entrar'}</button>
       </form>
-      <Link to="/cadastro">Criar conta</Link>
+      <Link to="/cadastro" state={location.state}>Criar conta</Link>
     </>
   )
 }
