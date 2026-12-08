@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Actions\DuplicateProgram;
+use App\Actions\ExportProgram;
 use App\Http\Requests\DuplicateProgramRequest;
 use App\Http\Resources\ProgramResource;
 use App\Models\Program;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -75,6 +77,25 @@ class ProgramController extends Controller
         $options = $request->validated();
 
         return new ProgramResource($action->execute($original, $request->user(), $options)->refresh());
+    }
+
+    /** Text ready to paste in WhatsApp. Anyone who can read the program can export it. */
+    public function exportWhatsapp(Request $request, ExportProgram $export): JsonResource
+    {
+        $program = $this->findProgram($request, 'view');
+
+        return new JsonResource(['format' => 'whatsapp', 'text' => $export->whatsapp($program)]);
+    }
+
+    /** PDF file download. Anyone who can read the program can export it. */
+    public function exportPdf(Request $request, ExportProgram $export): Response
+    {
+        $program = $this->findProgram($request, 'view');
+
+        return response($export->pdf($program), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$export->filename($program).'"',
+        ]);
     }
 
     private function findProgram(Request $request, string $ability): Program

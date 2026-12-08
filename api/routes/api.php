@@ -46,6 +46,8 @@ Route::prefix('v1/organizations/{organization}')
         Route::get('programs/{program}', [ProgramController::class, 'show'])->whereNumber('program');
         Route::put('programs/{program}', [ProgramController::class, 'update'])->whereNumber('program');
         Route::delete('programs/{program}', [ProgramController::class, 'destroy'])->whereNumber('program');
+        Route::get('programs/{program}/export/whatsapp', [ProgramController::class, 'exportWhatsapp'])->whereNumber('program');
+        Route::get('programs/{program}/export/pdf', [ProgramController::class, 'exportPdf'])->whereNumber('program');
         Route::post('programs/{program}/duplicate', [ProgramController::class, 'duplicate'])->whereNumber('program');
         Route::get('templates', [ProgramTemplateController::class, 'index']);
         Route::post('templates', [ProgramTemplateController::class, 'store']);

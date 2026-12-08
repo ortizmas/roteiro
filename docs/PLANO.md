@@ -163,6 +163,8 @@ Regras:
 | GET, POST | `/api/v1/organizations/{organization}/programs` | Lista (filtros: data, status) / cria |
 | GET, PUT, DELETE | `/api/v1/organizations/{organization}/programs/{program}` | Detalhe completo (blocos, itens, subitens, responsáveis) / edita / exclui |
 | POST | `/api/v1/organizations/{organization}/programs/{program}/duplicate` | Duplica blocos, itens e subitens como rascunho. Corpo opcional: `title`, `date` (`Y-m-d`), `copy_people` (padrão `false`). Responde 201 com o novo programa |
+| GET | `/api/v1/organizations/{organization}/programs/{program}/export/whatsapp` | Texto para WhatsApp na ordem persistida (título e blocos em `*negrito*`, observações e “pendente” em `_itálico_`). Responde `{ "data": { "format": "whatsapp", "text": "..." } }`. Qualquer membro (inclusive viewer) |
+| GET | `/api/v1/organizations/{organization}/programs/{program}/export/pdf` | Baixa o PDF (A4, dompdf, fonte DejaVu Sans) como `attachment`, nome `<titulo>-<data>.pdf`. Qualquer membro (inclusive viewer) |
 | GET, POST | `/api/v1/organizations/{organization}/templates` | Lista os modelos da instituição (membros) / salva um programa como modelo (admin, editor). Corpo: `program_id` (programa da própria instituição), `title` opcional. O modelo é uma cópia sem data e sem responsáveis |
 | GET, DELETE | `/api/v1/organizations/{organization}/templates/{template}` | Estrutura do modelo / exclui (programas já gerados continuam existindo) |
 | POST | `/api/v1/organizations/{organization}/templates/{template}/apply` | Gera um programa rascunho independente. Corpo: `date` (`Y-m-d`, obrigatório), `title` opcional. Responde 201 com o programa |
@@ -182,7 +184,7 @@ Regras:
 | PATCH | `/api/v1/admin/organizations/{organization}/suspend` | Suspende ou reativa |
 | GET | `/api/v1/admin/users` | Lista usuários |
 
-**Fase 2 (previsto):** `GET .../programs/{program}/export/whatsapp`, `GET .../programs/{program}/export/pdf`, `GET /api/v1/public/programs/{token}` (sem login, só programas publicados).
+**Fase 2 (previsto):** `GET /api/v1/public/programs/{token}` (sem login, só programas publicados).
 
 ## 7. Ordem de execução
 

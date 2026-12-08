@@ -720,3 +720,10 @@ body:has(.workspace-drawer[open]) { overflow: hidden; }
 .workspace-surface .template-list details li { padding: 2px 0; border-bottom: 0; }
 .template-list details ul { margin: 2px 0 0; padding-inline-start: 18px; list-style: disc; }
 .template-list form { margin-top: 10px; }
+
+/* Exportação (WhatsApp e PDF) no detalhe do programa */
+.program-export { margin: 8px 0 14px; }
+.program-export textarea {
+  display: block; width: 100%; margin: 6px 0; padding: 10px; resize: vertical;
+  border: 1px solid var(--line); border-radius: 8px; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
