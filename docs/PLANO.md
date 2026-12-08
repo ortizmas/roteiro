@@ -159,6 +159,12 @@ Regras:
 | GET, POST | `/api/v1/organizations/{organization}/people` | Lista / cria |
 | PUT, DELETE | `/api/v1/organizations/{organization}/people/{person}` | Edita / exclui |
 
+**Biblioteca de músicas (Fase 3, EXT-01)**
+| Método | Rota | Descrição |
+|---|---|---|
+| GET, POST | `/api/v1/organizations/{organization}/songs` | Lista paginada em ordem de título (qualquer membro) / cadastra (admin, editor). Filtros: `search` (parte do título ou do artista; `%` e `_` são buscados literalmente) e `per_page` (1 a 50, padrão 15). O editor usa `search` para o autocompletar do título do item. Corpo: `title` (obrigatório), `artist`, `key` (tom, até 10 caracteres), `link` (URL http/https), todos opcionais. Mesmo título com o mesmo artista (ou ambos sem artista) retorna 422 em `title` |
+| PUT, DELETE | `/api/v1/organizations/{organization}/songs/{song}` | Edita (substitui: campo opcional ausente fica `null`) / exclui. Admin e editor. Id de outra instituição retorna 404. Excluir não altera itens de programa já criados (o autocompletar só copia o título) |
+
 **Programas, blocos e itens**
 | Método | Rota | Descrição |
 |---|---|---|

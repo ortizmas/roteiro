@@ -3,6 +3,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import { client } from '../auth/session'
 import { errorMessage, write } from '../organizations/management'
 
+import SongTitleInput from '../songs/SongTitleInput'
 import PeoplePicker from './PeoplePicker'
 import { addMinutes, itemStatuses, programStatuses, type Item, type Person, type Program, type Section } from './program'
 
@@ -19,9 +20,11 @@ const fields: Record<'program' | 'section' | 'item', Field[]> = {
     { name: 'status', label: 'Status', options: itemStatuses, initial: 'confirmed' }, { name: 'notes', label: 'Observações' }],
 }
 
-export default function ProgramForm({ kind, method, url, record, parentId, peopleUrl, label, onSaved, onCancel }: {
+export default function ProgramForm({ kind, method, url, record, parentId, peopleUrl, songSlug, label, onSaved, onCancel }: {
   kind: keyof typeof fields; method: 'post' | 'put' | 'patch'; url: string
   record?: Program | Section | Item; parentId?: number; peopleUrl?: string
+  // Quando informado, o título do item sugere músicas da biblioteca desta instituição.
+  songSlug?: string
   label: string; onSaved: (id?: number) => Promise<void>; onCancel?: () => void
 }) {
   const batch = kind === 'item' && method === 'post'
@@ -107,7 +110,9 @@ export default function ProgramForm({ kind, method, url, record, parentId, peopl
             <label>{field.label}{' '}
               {field.options ? <select name={name} defaultValue={value ?? field.initial ?? Object.keys(field.options)[0]}>
                 {Object.entries(field.options).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
-              </select> : <input name={name} type={field.type ?? 'text'} required={field.required}
+              </select> : field.name === 'title' && songSlug ? <SongTitleInput slug={songSlug} name={name}
+                required={field.required} autoFocus defaultValue={String(defaultValue)} />
+              : <input name={name} type={field.type ?? 'text'} required={field.required}
                 // O título recebe o foco ao abrir o formulário e a cada linha nova.
                 autoFocus={field.name === 'title'}
                 min={field.type === 'number' ? 1 : undefined} inputMode={field.type === 'number' ? 'numeric' : undefined}

@@ -35,6 +35,12 @@ class Organization extends Model
         return $this->hasMany(Person::class);
     }
 
+    /** @return HasMany<Song, $this> */
+    public function songs(): HasMany
+    {
+        return $this->hasMany(Song::class);
+    }
+
     /** @return HasMany<Program, $this> */
     public function programs(): HasMany
     {

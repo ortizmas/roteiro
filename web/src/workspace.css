@@ -639,6 +639,16 @@ body:has(.workspace-drawer[open]) { overflow: hidden; }
 .workspace-surface .people-picker-list li.people-picker-create::before { display: none; }
 .workspace-surface .people-picker-list li.people-picker-empty { color: var(--muted); font-size: 13px; cursor: default; }
 
+/* ===== Biblioteca de músicas ===== */
+/* Sugestões do título do item: reaproveita a lista flutuante do PeoplePicker, sem a caixinha de seleção */
+.workspace-surface .song-suggest .people-picker-list li[role="option"]::before { display: none; }
+.workspace-surface .song-suggest .people-picker-list li { flex-direction: column; align-items: flex-start; gap: 0; }
+.song-suggest .people-picker-list small { color: var(--muted); font-size: 12px; }
+.song-suggest-title { font-weight: 600; }
+.song-library { display: grid; gap: 14px; }
+.song-library form fieldset { display: grid; gap: 10px; }
+.song-search { display: grid; gap: 5px; max-width: 420px; }
+
 /* ===== Botões de ação mais compactos (formulário e detalhe do programa) ===== */
 /* :where() zera a especificidade do trecho entre parênteses, assim regras mais
    específicas (como os botões das etiquetas e o "Remover item") continuam valendo */

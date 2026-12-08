@@ -44,6 +44,12 @@ class OrganizationPolicy
         return $this->editPrograms($user, $organization);
     }
 
+    /** Song library: every member reads it; admin and editor manage it, like people and templates. */
+    public function manageSongs(User $user, Organization $organization): bool
+    {
+        return $this->editPrograms($user, $organization);
+    }
+
     public function editPrograms(User $user, Organization $organization): bool
     {
         return $user->is_super_admin

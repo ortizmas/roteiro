@@ -8,6 +8,7 @@ import OrganizationPrograms from '../programs/OrganizationPrograms'
 import ProgramPage from '../programs/ProgramPage'
 import { programListPath, programPath } from '../programs/program'
 import OrganizationInvitations from '../invitations/OrganizationInvitations'
+import OrganizationSongs from '../songs/OrganizationSongs'
 import OrganizationTemplates from '../templates/OrganizationTemplates'
 import OrganizationEditForm from './OrganizationEditForm'
 import OrganizationMembers from './OrganizationMembers'
@@ -73,6 +74,7 @@ export default function OrganizationPage() {
   const pages: Area[] = [
     { id: 'programas', icon: 'programs', title: 'Programas', description: 'Organize a programação, os blocos e os responsáveis.' },
     { id: 'modelos', icon: 'templates', title: 'Modelos', description: 'Reaproveite estruturas de programa da instituição ou sugeridas.' },
+    { id: 'musicas', icon: 'music', title: 'Músicas', description: 'Biblioteca de músicas da instituição, sugerida ao montar os itens do programa.' },
     { id: 'pessoas', icon: 'people', title: 'Pessoas', description: 'Consulte as pessoas cadastradas na instituição.' },
     ...(canManage ? [
       { id: 'membros', icon: 'members', title: 'Membros', description: 'Gerencie os vínculos e papéis da equipe.' },
@@ -113,6 +115,7 @@ export default function OrganizationPage() {
           {page.id === 'modelos' && <OrganizationTemplates key={organization.slug} slug={organization.slug} canManage={canManagePeople}
             onProgramCreated={(newProgramId) => navigate(programPath(organization.slug, newProgramId),
               { state: { feedback: 'Programa criado a partir do modelo.' } })} />}
+          {page.id === 'musicas' && <OrganizationSongs key={organization.slug} slug={organization.slug} canManage={canManagePeople} />}
           {page.id === 'pessoas' && <OrganizationPeople key={organization.slug} slug={organization.slug} canManage={canManagePeople} />}
           {page.id === 'membros' && canManage && <>
             <OrganizationMembers key={organization.slug} slug={organization.slug} />

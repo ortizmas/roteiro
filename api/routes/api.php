@@ -13,6 +13,7 @@ use App\Http\Controllers\ProgramController;
 use App\Http\Controllers\ProgramStructureController;
 use App\Http\Controllers\ProgramTemplateController;
 use App\Http\Controllers\PublicProgramController;
+use App\Http\Controllers\SongController;
 use App\Http\Middleware\EnsureOrganizationAccess;
 use App\Models\Organization;
 use Illuminate\Http\Request;
@@ -75,6 +76,10 @@ Route::prefix('v1/organizations/{organization}')
         Route::post('people', [PersonController::class, 'store']);
         Route::put('people/{person}', [PersonController::class, 'update'])->whereNumber('person');
         Route::delete('people/{person}', [PersonController::class, 'destroy'])->whereNumber('person');
+        Route::get('songs', [SongController::class, 'index']);
+        Route::post('songs', [SongController::class, 'store']);
+        Route::put('songs/{song}', [SongController::class, 'update'])->whereNumber('song');
+        Route::delete('songs/{song}', [SongController::class, 'destroy'])->whereNumber('song');
         Route::get('members', [OrganizationMemberController::class, 'index']);
         Route::get('members/candidates', [OrganizationMemberController::class, 'candidates']);
         Route::post('members', [OrganizationMemberController::class, 'store']);

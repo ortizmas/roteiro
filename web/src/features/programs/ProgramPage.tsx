@@ -160,6 +160,7 @@ export default function ProgramPage({ slug, programId, organizationName, canEdit
         {canEdit && editor && <ProgramForm key={editor.url + ':' + (editor.parentId ?? '')} {...editor}
           method={editor.record ? (editor.kind === 'program' ? 'put' : 'patch') : 'post'}
           peopleUrl={editor.kind === 'item' ? base + '/people' : undefined}
+          songSlug={editor.kind === 'item' ? slug : undefined}
           label={(editor.record ? 'Editar ' : 'Cadastrar ') + (editor.kind === 'program' ? 'programa' : editor.kind === 'section' ? 'bloco' : editor.parentId ? 'subitem' : 'item')}
           onCancel={() => setEditor(undefined)} onSaved={async () => {
             setEditor(undefined)
