@@ -75,10 +75,6 @@ a.workspace-brand {
 :is(.workspace-sidebar, .workspace-drawer) nav a[aria-current] { background: #303b60; color: white; box-shadow: inset 3px 0 #a9a2ff; }
 
 .workspace-content { width: 100%; min-width: 0; padding: clamp(16px, 2.5vw, 40px); }
-.workspace-heading { margin-bottom: 26px; }
-.workspace-breadcrumb { display: flex; flex-wrap: wrap; gap: 8px; color: var(--muted); font-size: 13px; }
-.workspace-heading h1 { margin: 12px 0 4px; font-size: clamp(29px, 3vw, 42px); line-height: 1.12; letter-spacing: -.045em; }
-.workspace-heading p { margin: 0; color: var(--muted); }
 .workspace-surface { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-surface); padding: clamp(16px, 3vw, 30px); min-width: 0; }
 .workspace-surface :is(h3,h4,h5) { line-height: 1.25; letter-spacing: -.02em; }
 .workspace-surface :is(section, form) > :first-child { margin-top: 0; }
@@ -429,7 +425,7 @@ body:has(.workspace-drawer[open]) { overflow: hidden; }
 .program-item-summary time { color: var(--muted); font-variant-numeric: tabular-nums; }
 .program-item-summary > span:not(.ui-badge), .program-item-notes { color: var(--muted); font-size: 13px; }
 .program-row-actions { flex-wrap: wrap; margin-inline-start: auto; }
-.workspace .program-detail button.program-icon-button {
+.workspace :is(.program-detail, .page-header-actions) button.program-icon-button {
   display: inline-grid;
   place-items: center;
   width: 36px;
@@ -438,7 +434,7 @@ body:has(.workspace-drawer[open]) { overflow: hidden; }
   margin: 0;
   border-color: transparent;
 }
-.workspace .program-detail button.program-delete:hover:not(:disabled) {
+.workspace :is(.program-detail, .page-header-actions) button.program-delete:hover:not(:disabled) {
   color: var(--destructive);
   background: var(--destructive-surface);
 }
@@ -726,7 +722,7 @@ body:has(.workspace-drawer[open]) { overflow: hidden; }
 .program-detail-head h4 { margin: 0; }
 .program-detail-head p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
 .program-detail-actions { display: flex; align-items: center; gap: 2px; margin-inline-start: auto; }
-.workspace .program-detail .program-detail-actions button.program-icon-button { color: var(--muted); }
+.workspace :is(.program-detail, .page-header-actions) .program-detail-actions button.program-icon-button { color: var(--muted); }
 /* No celular a barra desce para baixo do título; alinhada à esquerda ela fica ao alcance do polegar */
 @media (max-width: 480px) {
   .program-detail-actions { margin-inline-start: 0; }
@@ -739,9 +735,31 @@ body:has(.workspace-drawer[open]) { overflow: hidden; }
 .program-structure-hint { color: var(--muted); font-size: 13px; }
 .workspace-surface .program-structure-bar [role] { flex-basis: 100%; margin: 0; }
 
+/* Página do programa: o aviso e os botões do menu Compartilhar (que fica no cabeçalho, fora do cartão) */
+.workspace .page-header-actions .share-menu-section [role="alert"] { padding: 6px 10px; border-radius: 8px; background: #fff0f1; }
+.workspace .page-header-actions .share-menu-section [role="status"] { padding: 6px 10px; border-radius: 8px; color: #234b3b; background: #eaf6ef; }
+/* Na página própria, o detalhe já é o conteúdo principal: sem a linha que o separava da lista. */
+.workspace-surface .program-inspector > .program-detail { margin-top: 0; padding-top: 0; border-top: 0; }
+
+/* Lista de programas: cada linha é um link para a página do programa */
+.workspace-surface .program-index a.program-index-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  min-height: 52px;
+  padding: 8px 13px;
+  border-radius: 4px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.workspace-surface .program-index a.program-index-link:hover { background: #edf0f8; }
+.workspace-surface .program-index a.program-index-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
 /* Menu "Compartilhar": exportação (USO-03) e link público (USO-04) num painel flutuante */
 .share-menu { position: relative; }
-.workspace .program-detail button.share-menu-trigger { display: inline-flex; align-items: center; gap: 6px; margin: 0 4px 0 0; }
+.workspace :is(.program-detail, .page-header-actions) button.share-menu-trigger { display: inline-flex; align-items: center; gap: 6px; margin: 0 4px 0 0; }
 .share-menu-panel {
   position: absolute; z-index: 30; top: calc(100% + 6px); right: 0;
   width: min(340px, calc(100vw - 32px)); padding: 6px;
@@ -752,22 +770,22 @@ body:has(.workspace-drawer[open]) { overflow: hidden; }
 .share-menu-section + .share-menu-section { border-top: 1px solid var(--line); }
 .share-menu-section h5 { margin: 0 0 6px; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 .share-menu-section > p:not([role]) { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
-.workspace .program-detail button.share-menu-item {
+.workspace :is(.program-detail, .page-header-actions) button.share-menu-item {
   display: flex; align-items: center; gap: 8px; width: 100%; margin: 0;
   border-color: transparent; background: transparent; text-align: start;
 }
-.workspace .program-detail button.share-menu-item:hover:not(:disabled) { background: var(--secondary); }
+.workspace :is(.program-detail, .page-header-actions) button.share-menu-item:hover:not(:disabled) { background: var(--secondary); }
 .share-menu-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
-.workspace .program-detail .share-menu-row button { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.workspace :is(.program-detail, .page-header-actions) .share-menu-row button { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
 .share-menu-row a { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; font-size: 14px; }
-.workspace .program-detail button.share-menu-danger { color: var(--destructive); }
+.workspace :is(.program-detail, .page-header-actions) button.share-menu-danger { color: var(--destructive); }
 .share-menu-section input { display: block; width: 100%; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
 .share-menu-section .share-menu-warning { margin: 6px 0 0; color: #b44d12; font-size: 13px; }
 .share-menu-section textarea {
   display: block; width: 100%; margin: 6px 0 0; padding: 10px; resize: vertical;
   border: 1px solid var(--line); border-radius: 8px; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
 }
-.workspace-surface .share-menu-section [role] { margin: 6px 0 0; font-size: 13px; }
+.workspace :is(.workspace-surface, .page-header-actions) .share-menu-section [role] { margin: 6px 0 0; font-size: 13px; }
 
 .public-program { max-width: 760px; margin: 0 auto; padding: clamp(16px, 4vw, 40px); }
 .public-program h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: -.02em; }

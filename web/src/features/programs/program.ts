@@ -30,3 +30,20 @@ export function recalculatedEnd(program: Program) {
   if (durations.length === 0) return undefined
   return addMinutes(program.start_time, durations.reduce((sum, minutes) => sum + minutes, 0))
 }
+
+// Endereço (no frontend) da página de um programa. Como é uma URL de verdade,
+// dá para recarregar, voltar com o botão do navegador e mandar o link para alguém da equipe.
+export const programPath = (slug: string, programId: number) =>
+  '/o/' + encodeURIComponent(slug) + '/programas/' + programId
+
+// Endereço da lista de programas da instituição (a área padrão da instituição).
+export const programListPath = (slug: string) => '/o/' + encodeURIComponent(slug)
+
+// Ao navegar, mandamos um aviso curto no "state" da navegação (ex.: "Programa duplicado").
+// O state pode ser qualquer coisa, então conferimos o formato antes de usar.
+export function navigationFeedback(state: unknown): string {
+  if (typeof state === 'object' && state !== null && 'feedback' in state && typeof state.feedback === 'string') {
+    return state.feedback
+  }
+  return ''
+}

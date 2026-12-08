@@ -1,9 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type { NavIconName } from '../../components/NavIcon'
+import PageHeader from '../../components/PageHeader'
 import WorkspaceNavigation from '../../components/WorkspaceNavigation'
 import { client, session, status } from '../auth/session'
 import OrganizationPrograms from '../programs/OrganizationPrograms'
+import ProgramPage from '../programs/ProgramPage'
+import { programListPath, programPath } from '../programs/program'
 import OrganizationInvitations from '../invitations/OrganizationInvitations'
 import OrganizationTemplates from '../templates/OrganizationTemplates'
 import OrganizationEditForm from './OrganizationEditForm'
@@ -21,7 +24,8 @@ interface Area {
 }
 
 export default function OrganizationPage() {
-  const { slug } = useParams()
+  // programId só existe na rota /o/:slug/programas/:programId (a página de um programa).
+  const { slug, programId } = useParams()
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const { data: user } = useQuery(session)
@@ -38,6 +42,13 @@ export default function OrganizationPage() {
     staleTime: 0,
     gcTime: 0,
   })
+
+  // Links antigos (?programa=12) continuam funcionando: redirecionamos para a URL nova.
+  // "replace" troca a entrada do histórico, para o botão voltar não cair de novo no endereço antigo.
+  const legacyProgramId = Number(params.get('programa'))
+  if (slug && legacyProgramId) return <Navigate to={programPath(slug, legacyProgramId)} replace />
+  // Um id que não é número (ex.: /programas/abc) volta para a lista.
+  if (slug && programId !== undefined && !Number(programId)) return <Navigate to={programListPath(slug)} replace />
 
   if (detail.isPending) return <p role="status">Carregando instituição…</p>
   if (detail.isError) {
@@ -68,7 +79,9 @@ export default function OrganizationPage() {
       { id: 'configuracoes', icon: 'settings', title: 'Configurações', description: 'Atualize os dados da instituição.' },
     ] satisfies Area[] : []),
   ]
-  const page = pages.find((entry) => entry.id === params.get('area')) ?? pages[0]
+  // Na página de um programa, o item "Programas" do menu continua marcado.
+  const page = (programId ? undefined : pages.find((entry) => entry.id === params.get('area'))) ?? pages[0]
+  const listPath = programListPath(organization.slug)
 
   return (
     <div className="workspace-layout">
@@ -80,22 +93,26 @@ export default function OrganizationPage() {
           monogram: organization.name.slice(0, 2).toUpperCase(),
         }}
         items={pages.map((entry) => ({
-          to: entry.id === 'programas' ? '?' : '?area=' + entry.id,
+          // Endereços completos: um "?area=..." solto seria resolvido a partir da URL atual,
+          // que na página de um programa é /o/:slug/programas/:id.
+          to: entry.id === 'programas' ? listPath : listPath + '?area=' + entry.id,
           label: entry.title,
           icon: entry.icon,
           current: page.id === entry.id,
         }))} />
       <section className="workspace-content" aria-labelledby="workspace-title">
-        <header className="workspace-heading">
-          <div className="workspace-breadcrumb"><Link to="/painel">Instituições</Link><span aria-hidden="true">/</span>{organization.name}</div>
-          <h1 id="workspace-title">{page.title}</h1>
-          <p>{page.description}</p>
-        </header>
+        {programId ? (
+          // key: trocar de programa (ex.: abrir a cópia duplicada) monta a página do zero.
+          <ProgramPage key={organization.slug + ':' + programId} slug={organization.slug} programId={Number(programId)}
+            organizationName={organization.name} canEdit={canManagePeople} canDelete={Boolean(canManage)} />
+        ) : <>
+        <PageHeader titleId="workspace-title" title={page.title} description={page.description} icon={page.icon}
+          breadcrumb={[{ label: 'Instituições', to: '/painel' }, { label: organization.name }]} />
         <div className="workspace-surface" data-area={page.id}>
-          {page.id === 'programas' && <OrganizationPrograms key={organization.slug} slug={organization.slug} canEdit={canManagePeople} canDelete={Boolean(canManage)}
-            initialProgramId={Number(params.get('programa')) || undefined} />}
+          {page.id === 'programas' && <OrganizationPrograms key={organization.slug} slug={organization.slug} canEdit={canManagePeople} />}
           {page.id === 'modelos' && <OrganizationTemplates key={organization.slug} slug={organization.slug} canManage={canManagePeople}
-            onProgramCreated={(programId) => navigate('?programa=' + programId)} />}
+            onProgramCreated={(newProgramId) => navigate(programPath(organization.slug, newProgramId),
+              { state: { feedback: 'Programa criado a partir do modelo.' } })} />}
           {page.id === 'pessoas' && <OrganizationPeople key={organization.slug} slug={organization.slug} canManage={canManagePeople} />}
           {page.id === 'membros' && canManage && <>
             <OrganizationMembers key={organization.slug} slug={organization.slug} />
@@ -103,6 +120,7 @@ export default function OrganizationPage() {
           </>}
           {page.id === 'configuracoes' && canManage && <OrganizationEditForm key={organization.slug} organization={organization} />}
         </div>
+        </>}
       </section>
     </div>
   )

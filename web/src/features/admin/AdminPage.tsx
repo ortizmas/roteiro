@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import AuthField from '../auth/AuthField'
 import { setAuthFormErrors } from '../auth/form-errors'
 import { registerSchema } from '../auth/register-schema'
+import PageHeader from '../../components/PageHeader'
 import { RecordList, RecordRow } from '../../components/RecordList'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -184,7 +185,8 @@ export default function AdminPage() {
 
   return (
     <section>
-      <header className="workspace-heading"><h1>Painel global</h1></header>
+      <PageHeader title="Painel global" icon="admin"
+        description="Acompanhe todas as instituições e usuários do Roteiro." />
       <nav className="admin-tabs" aria-label="Áreas do painel global">
         <Link to="/admin" aria-current={!usersTab ? 'page' : undefined}>Instituições</Link>
         <Link to="/admin?aba=usuarios" aria-current={usersTab ? 'page' : undefined}>Usuários</Link>

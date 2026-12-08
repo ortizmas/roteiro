@@ -1,0 +1,87 @@
+/*
+  Cabeçalho padrão das páginas do painel (PageHeader).
+  Linha 1: trilha pequena ("Instituições / Igreja X").
+  Linha 2: título + descrição lado a lado; se faltar espaço, a descrição desce.
+  Os seletores começam com .workspace para vencer os estilos genéricos de workspace.css.
+*/
+
+.workspace .page-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  min-width: 0;
+}
+
+/* Quadradinho com o mesmo ícone do item ativo no menu lateral. */
+.workspace .page-header-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--selected);
+  color: var(--accent);
+}
+
+.workspace .page-header-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Trilha */
+.workspace .page-header-trail { flex-basis: 100%; min-width: 0; }
+.workspace .page-header-trail ol {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+/* A barra "/" entre os itens é só visual, por isso vem do CSS e não do texto. */
+.workspace .page-header-trail li + li::before { content: "/"; margin: 0 6px; color: var(--input); }
+.workspace .page-header-trail a { color: var(--muted); text-decoration: none; }
+.workspace .page-header-trail a:hover { color: var(--accent); text-decoration: underline; }
+.workspace .page-header-trail [aria-current] { color: var(--ink); font-weight: 600; }
+
+/* Título e descrição */
+.workspace .page-header h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -.02em;
+}
+.workspace .page-header-text p {
+  flex: 1 1 220px;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.workspace .page-header-actions { display: flex; flex-wrap: wrap; gap: 8px; flex: 0 0 auto; }
+
+/* Celular: a barra do menu já mostra o ícone da área, então o quadradinho sai. */
+@media (max-width: 850px) {
+  .workspace .page-header { margin-bottom: 12px; }
+  .workspace .page-header-icon { display: none; }
+}
+
+@media (max-width: 480px) {
+  .workspace .page-header { flex-wrap: wrap; }
+  .workspace .page-header h1 { font-size: 18px; }
+  .workspace .page-header-text p { flex-basis: 100%; }
+  .workspace .page-header-actions { flex-basis: 100%; }
+}

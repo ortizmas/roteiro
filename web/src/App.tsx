@@ -5,6 +5,7 @@ import LoginPage from './features/auth/LoginPage'
 import RegisterPage from './features/auth/RegisterPage'
 import { authPath, client, csrf, returnPath, session, status } from './features/auth/session'
 import InstitutionCard from './features/organizations/InstitutionCard'
+import PageHeader from './components/PageHeader'
 import WorkspaceNavigation from './components/WorkspaceNavigation'
 import './workspace.css'
 
@@ -35,7 +36,8 @@ function GuestRoutes() {
 
 function Panel() {
   const navigate = useNavigate()
-  const match = useMatch('/o/:slug')
+  // O "/*" faz a rota casar também com as páginas internas, como /o/:slug/programas/:id.
+  const match = useMatch('/o/:slug/*')
   const { pathname } = useLocation()
   const cache = useQueryClient()
   const current = useQuery(session)
@@ -116,10 +118,8 @@ function Institutions() {
   const { data } = useQuery(session)
 
   return <>
-    <header className="workspace-heading">
-      <h1>Instituições</h1>
-      <p>Selecione uma instituição para acessar seus programas e sua equipe.</p>
-    </header>
+    <PageHeader title="Instituições" icon="institutions"
+      description="Selecione uma instituição para acessar seus programas e sua equipe." />
     <section aria-label="Instituições vinculadas">
       {data?.organizations.length ? (
         <ul className="institution-grid">{data.organizations.map((item) => (
@@ -143,6 +143,8 @@ export default function App() {
             <Route path="/admin" element={<Suspense fallback={<p role="status">Carregando painel global…</p>}><AdminPage /></Suspense>} />
             <Route path="/painel" element={<Institutions />} />
             <Route path="/o/:slug" element={<Suspense fallback={<p role="status">Carregando instituição…</p>}><OrganizationPage /></Suspense>} />
+            {/* Página própria do programa: mesmo componente, que lê o :programId e mostra o detalhe. */}
+            <Route path="/o/:slug/programas/:programId" element={<Suspense fallback={<p role="status">Carregando programa…</p>}><OrganizationPage /></Suspense>} />
           </Route>
           {/* Fora do Panel: a página pública não verifica sessão nem redireciona para o login. */}
           <Route path="/convites/:token" element={<Suspense fallback={<p role="status">Carregando convite…</p>}><InvitationPage /></Suspense>} />
