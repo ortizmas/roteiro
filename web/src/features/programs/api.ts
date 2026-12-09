@@ -1,5 +1,6 @@
 import { client } from '../auth/session'
 import { write } from '../organizations/management'
+import type { Presentation } from './presentation'
 import type { Program, Recurrence, RecurrenceInput } from './program'
 
 export type DuplicateProgramInput = { title: string; date: string; copy_people: boolean }
@@ -76,3 +77,8 @@ export async function generateOccurrences(programUrl: string) {
 
 // Endereço da página pública no próprio frontend (rota /p/:token do React Router).
 export const publicProgramLink = (token: string) => window.location.origin + '/p/' + token
+
+// GET .../programs/{id}/presentation: roteiro do modo de apresentação (EXT-03), uma etapa por item, já na ordem.
+export async function getPresentation(programUrl: string, signal?: AbortSignal) {
+  return (await client.get<{ data: Presentation }>(programUrl + '/presentation', { signal })).data.data
+}

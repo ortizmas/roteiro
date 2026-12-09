@@ -819,3 +819,15 @@ body:has(.workspace-drawer[open]) { overflow: hidden; }
 /* Caixa de seleção na mesma linha do texto (os campos do inspetor ocupam a largura toda por padrão). */
 .workspace .program-inspector form .recurrence-check { display: flex; align-items: center; gap: 8px; }
 .workspace .program-inspector form .recurrence-check input { width: auto; min-height: 0; margin: 0; }
+
+/* Botão "Apresentar" é um link (abre a rota do modo de apresentação), com a mesma cara dos botões de ícone */
+.program-detail-actions a.program-present-link {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  min-height: 36px;
+  border-radius: var(--radius-control);
+  color: var(--muted);
+}
+.program-detail-actions a.program-present-link:hover { background: var(--secondary); color: var(--ink); }
+.program-detail-actions a.program-present-link:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }

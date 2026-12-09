@@ -12,6 +12,7 @@ const paths = {
   template: 'M6 3h12v18l-6-4-6 4Z',
   clock: 'M12 7v5l3 2M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9Z',
   repeat: 'M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3',
+  present: 'M3 4h18v12H3zM12 16v4M8 20h8M10 8l4 2-4 2Z',
   grip: 'M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01',
 }
 

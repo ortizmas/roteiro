@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\BuildProgramPresentation;
 use App\Actions\DuplicateProgram;
 use App\Actions\ExportProgram;
 use App\Actions\ManageProgramPublicLink;
@@ -98,6 +99,15 @@ class ProgramController extends Controller
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="'.$export->filename($program).'"',
         ]);
+    }
+
+    /**
+     * Presentation mode script: one step per top-level item, in order, with countdown data.
+     * Anyone who can read the program can present it (viewer included).
+     */
+    public function presentation(Request $request, BuildProgramPresentation $presentation): JsonResource
+    {
+        return new JsonResource($presentation->execute($this->findProgram($request, 'view')));
     }
 
     /** Creates the public link, or replaces it (the previous link stops working). Admin and editor only. */

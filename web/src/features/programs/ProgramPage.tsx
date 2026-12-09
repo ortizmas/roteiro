@@ -147,6 +147,9 @@ export default function ProgramPage({ slug, programId, organizationName, canEdit
       description={program.date.split('-').reverse().join('/') + (program.start_time ? ' · ' + program.start_time : '')
         + (program.location ? ' · ' + program.location : '')}
       actions={<div className="program-detail-actions">
+        {/* Qualquer membro pode apresentar (é só leitura). Um link de verdade: dá para abrir em outra aba ou janela. */}
+        <Link to={programPath(slug, program.id) + '/apresentar'} className="program-icon-button program-present-link"
+          aria-label={`Apresentar programa: ${program.title}`} title="Modo de apresentação"><ActionIcon name="present" /></Link>
         <ShareMenu key={program.id} program={program} programUrl={programUrl} canEdit={canEdit} onChanged={refresh} />
         {/* Uma ocorrência não tem repetição própria: o link para a origem fica no aviso abaixo do cabeçalho. */}
         {!program.series_program_id && <button type="button" className="program-icon-button" aria-expanded={repeating}

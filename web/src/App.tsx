@@ -13,6 +13,7 @@ const OrganizationPage = lazy(() => import('./features/organizations/Organizatio
 const AdminPage = lazy(() => import('./features/admin/AdminPage'))
 const PublicProgramPage = lazy(() => import('./features/public/PublicProgramPage'))
 const InvitationPage = lazy(() => import('./features/invitations/InvitationPage'))
+const PresentationMode = lazy(() => import('./features/programs/PresentationMode'))
 const queryClient = new QueryClient()
 
 function GuestRoutes() {
@@ -145,6 +146,8 @@ export default function App() {
             <Route path="/o/:slug" element={<Suspense fallback={<p role="status">Carregando instituição…</p>}><OrganizationPage /></Suspense>} />
             {/* Página própria do programa: mesmo componente, que lê o :programId e mostra o detalhe. */}
             <Route path="/o/:slug/programas/:programId" element={<Suspense fallback={<p role="status">Carregando programa…</p>}><OrganizationPage /></Suspense>} />
+            {/* Modo de apresentação: fica dentro do Panel (que confere a sessão) e cobre a tela inteira. */}
+            <Route path="/o/:slug/programas/:programId/apresentar" element={<Suspense fallback={<p role="status">Carregando apresentação…</p>}><PresentationMode /></Suspense>} />
           </Route>
           {/* Fora do Panel: a página pública não verifica sessão nem redireciona para o login. */}
           <Route path="/convites/:token" element={<Suspense fallback={<p role="status">Carregando convite…</p>}><InvitationPage /></Suspense>} />

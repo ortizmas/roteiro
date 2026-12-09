@@ -53,6 +53,7 @@ Route::prefix('v1/organizations/{organization}')
         Route::delete('programs/{program}', [ProgramController::class, 'destroy'])->whereNumber('program');
         Route::get('programs/{program}/export/whatsapp', [ProgramController::class, 'exportWhatsapp'])->whereNumber('program');
         Route::get('programs/{program}/export/pdf', [ProgramController::class, 'exportPdf'])->whereNumber('program');
+        Route::get('programs/{program}/presentation', [ProgramController::class, 'presentation'])->whereNumber('program');
         Route::post('programs/{program}/public-link', [ProgramController::class, 'regeneratePublicLink'])->whereNumber('program');
         Route::delete('programs/{program}/public-link', [ProgramController::class, 'revokePublicLink'])->whereNumber('program');
         Route::post('programs/{program}/recalculate-times', [ProgramController::class, 'recalculateTimes'])->whereNumber('program');
