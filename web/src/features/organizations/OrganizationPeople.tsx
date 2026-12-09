@@ -4,8 +4,8 @@ import { useForm } from 'react-hook-form'
 import { client } from '../auth/session'
 import { errorMessage, organizationPath, write } from './management'
 
-type Fields = { name: string; phone: string }
-type Person = { id: number; name: string; phone: string | null }
+type Fields = { name: string; phone: string; email: string }
+type Person = { id: number; name: string; phone: string | null; email: string | null }
 type Operation = { kind: 'save'; id?: number; fields: Fields } | { kind: 'delete'; id: number }
 
 export default function OrganizationPeople({ slug, canManage }: { slug: string; canManage: boolean }) {
@@ -13,7 +13,7 @@ export default function OrganizationPeople({ slug, canManage }: { slug: string; 
   const [page, setPage] = useState(1)
   const [editing, setEditing] = useState<number>()
   const [removing, setRemoving] = useState<number>()
-  const { register, handleSubmit, reset } = useForm<Fields>({ defaultValues: { name: '', phone: '' } })
+  const { register, handleSubmit, reset } = useForm<Fields>({ defaultValues: { name: '', phone: '', email: '' } })
   const url = organizationPath(slug) + '/people'
   const key = ['organizations', slug, 'people']
   const people = useQuery({
@@ -28,7 +28,8 @@ export default function OrganizationPeople({ slug, canManage }: { slug: string; 
   const change = useMutation({
     mutationFn: (operation: Operation) => {
       if (operation.kind === 'delete') return write('delete', url + '/' + operation.id)
-      const fields = { name: operation.fields.name, phone: operation.fields.phone || null }
+      // Campo vazio vira null: a API entende como "sem telefone" / "sem e-mail".
+      const fields = { name: operation.fields.name, phone: operation.fields.phone || null, email: operation.fields.email || null }
       return operation.id ? write('put', url + '/' + operation.id, fields) : write('post', url, fields)
     },
     onSuccess: async (_, operation) => {
@@ -58,6 +59,9 @@ export default function OrganizationPeople({ slug, canManage }: { slug: string; 
             {errorMessage(change.error, 'name') && <p role="alert">{errorMessage(change.error, 'name')}</p>}
             <label>Telefone (opcional) <input type="tel" maxLength={50} {...register('phone')} /></label>
             {errorMessage(change.error, 'phone') && <p role="alert">{errorMessage(change.error, 'phone')}</p>}
+            {/* O e-mail é usado para avisar a pessoa quando ela é escalada em um programa. */}
+            <label>E-mail (opcional, para avisos de escala) <input type="email" maxLength={255} {...register('email')} /></label>
+            {errorMessage(change.error, 'email') && <p role="alert">{errorMessage(change.error, 'email')}</p>}
             <button>{editing === undefined ? 'Cadastrar pessoa' : 'Salvar pessoa'}</button>
             {editing !== undefined && (
               <button type="button" onClick={() => {
@@ -79,13 +83,13 @@ export default function OrganizationPeople({ slug, canManage }: { slug: string; 
           <ul style={{ overflowWrap: 'anywhere' }}>
             {people.data.data.map((person) => (
               <li key={person.id}>
-                {person.name}{person.phone && ' · ' + person.phone}{' '}
+                {person.name}{person.phone && ' · ' + person.phone}{person.email && ' · ' + person.email}{' '}
                 {canManage && (
                   <>
                     <button disabled={change.isPending} onClick={() => {
                       change.reset()
                       setEditing(person.id)
-                      reset({ name: person.name, phone: person.phone ?? '' })
+                      reset({ name: person.name, phone: person.phone ?? '', email: person.email ?? '' })
                     }}>Editar</button>{' '}
                     {removing === person.id ? (
                       <>

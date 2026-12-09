@@ -10,6 +10,7 @@ use App\Http\Controllers\OrganizationInvitationController;
 use App\Http\Controllers\OrganizationMemberController;
 use App\Http\Controllers\PersonController;
 use App\Http\Controllers\ProgramController;
+use App\Http\Controllers\ProgramNotificationController;
 use App\Http\Controllers\ProgramRecurrenceController;
 use App\Http\Controllers\ProgramStructureController;
 use App\Http\Controllers\ProgramTemplateController;
@@ -62,6 +63,8 @@ Route::prefix('v1/organizations/{organization}')
         Route::put('programs/{program}/recurrence', [ProgramRecurrenceController::class, 'update'])->whereNumber('program');
         Route::delete('programs/{program}/recurrence', [ProgramRecurrenceController::class, 'destroy'])->whereNumber('program');
         Route::post('programs/{program}/recurrence/generate', [ProgramRecurrenceController::class, 'generate'])->whereNumber('program');
+        Route::get('programs/{program}/notifications', [ProgramNotificationController::class, 'index'])->whereNumber('program');
+        Route::post('programs/{program}/notifications', [ProgramNotificationController::class, 'store'])->whereNumber('program')->middleware('throttle:10,1');
         Route::get('templates', [ProgramTemplateController::class, 'index']);
         Route::post('templates', [ProgramTemplateController::class, 'store']);
         Route::get('templates/suggested', [ProgramTemplateController::class, 'suggested']);

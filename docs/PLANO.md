@@ -98,12 +98,13 @@ erDiagram
 | `users` | id, name, email, password, is_super_admin (bool, default false) |
 | `organizations` | id, name, slug (único), type (church, company, wedding, other), active (bool) |
 | `organization_user` | organization_id, user_id, role (admin, editor, viewer); único (organization_id, user_id) |
-| `people` | id, organization_id, name, phone (nullable) |
+| `people` | id, organization_id, name, phone (nullable), email (nullable; canal dos avisos de escala) |
 | `programs` | id, organization_id, title, date (nullable em modelos), start_time (nullable), location (nullable), status (draft, published), is_template (bool), public_token (único, nullable), recurrence_id (nullable; único com date), created_by |
 | `program_recurrences` | id, organization_id, program_id (único; programa de origem da série), interval_weeks (1 a 4), ends_on, copy_people (bool) |
 | `program_sections` | id, program_id, title, position |
 | `program_items` | id, program_section_id, parent_id (nullable, auto-relação), start_time (nullable), duration_minutes (nullable), title, notes (nullable), status (confirmed, pending), position |
 | `person_program_item` | program_item_id, person_id; único no par |
+| `program_notifications` | id, organization_id, program_id, person_id, email, sent_at (nullable enquanto está na fila); único (program_id, person_id) |
 
 Índices: `programs (organization_id, date)`, `program_sections (program_id, position)`, `program_items (program_section_id, position)`, `program_items (parent_id)`, `people (organization_id, name)`.
 
@@ -157,7 +158,7 @@ Regras:
 **Pessoas**
 | Método | Rota | Descrição |
 |---|---|---|
-| GET, POST | `/api/v1/organizations/{organization}/people` | Lista / cria |
+| GET, POST | `/api/v1/organizations/{organization}/people` | Lista / cria. Corpo: `name`, `phone` e `email` (opcionais; `email` é usado nos avisos de escala) |
 | PUT, DELETE | `/api/v1/organizations/{organization}/people/{person}` | Edita / exclui |
 
 **Biblioteca de músicas (Fase 3, EXT-01)**
@@ -179,6 +180,7 @@ Regras:
 | GET | `/api/v1/organizations/{organization}/programs/{program}/export/whatsapp` | Texto para WhatsApp na ordem persistida (título e blocos em `*negrito*`, observações e “pendente” em `_itálico_`). Responde `{ "data": { "format": "whatsapp", "text": "..." } }`. Qualquer membro (inclusive viewer) |
 | GET | `/api/v1/organizations/{organization}/programs/{program}/export/pdf` | Baixa o PDF (A4, dompdf, fonte DejaVu Sans) como `attachment`, nome `<titulo>-<data>.pdf`. Qualquer membro (inclusive viewer) |
 | GET | `/api/v1/organizations/{organization}/programs/{program}/presentation` | Roteiro do modo de apresentação (EXT-03). Qualquer membro (inclusive viewer). Devolve `program` (`id`, `title`, `date`, `start_time`, `location`, `status`), `starts_at` (data e início do programa em ISO 8601 no fuso `America/Sao_Paulo`, ou `null` sem `start_time`), `total_duration_minutes` (soma das durações informadas) e `steps`: uma etapa por item de primeiro nível, na ordem persistida (bloco, depois item), com `index`, `item_id`, `section` (`id`, `title`), `title`, `start_time`, `duration_minutes`, `end_time` (só com horário e duração; passa da meia-noite para 00:00), `countdown_seconds` (duração em segundos, ou `null` sem duração), `status`, `notes`, `people` e `subitems` (`id`, `title`, `start_time`, `duration_minutes`, `notes`, `people`). Nada é inventado para itens sem horário ou duração. Blocos sem itens não geram etapas. Modelos e ids de outra instituição retornam 404 |
+| GET, POST | `/api/v1/organizations/{organization}/programs/{program}/notifications` | Avisos por e-mail aos responsáveis (EXT-04). Canal: e-mail cadastrado na pessoa (`people.email`). Momento: só quando admin ou editor pede (POST); nada é enviado ao salvar nem por agendamento. GET (qualquer membro) lista cada pessoa responsável por item ou subitem, por nome: `person` (`id`, `name`, `email`), `status` (`sent`, `pending` = na fila ou falhou, `not_sent`, `no_email`), `sent_at` e `assignments` (linhas `HH:mm · Bloco › Item › Subitem`). POST (admin, editor; 10 por minuto) coloca na fila (driver `database`) um e-mail por pessoa com e-mail que ainda não recebeu, e responde 200 com a lista e `meta.queued`. Reprocessar é chamar o POST de novo: só entram novos responsáveis, quem ganhou e-mail e avisos que falharam; quem já recebeu nunca recebe de novo (índice único `program_notifications (program_id, person_id)` e o job confere `sent_at` com a linha travada). Erros 422: `status` (programa em rascunho), `date` (programa antes de hoje em `America/Sao_Paulo`) e `people` (nenhum responsável com e-mail). Modelos e ids de outra instituição retornam 404 |
 | GET, POST | `/api/v1/organizations/{organization}/templates` | Lista os modelos da instituição (membros) / salva um programa como modelo (admin, editor). Corpo: `program_id` (programa da própria instituição), `title` opcional. O modelo é uma cópia sem data e sem responsáveis |
 | GET, DELETE | `/api/v1/organizations/{organization}/templates/{template}` | Estrutura do modelo / exclui (programas já gerados continuam existindo) |
 | POST | `/api/v1/organizations/{organization}/templates/{template}/apply` | Gera um programa rascunho independente. Corpo: `date` (`Y-m-d`, obrigatório), `title` opcional. Responde 201 com o programa |

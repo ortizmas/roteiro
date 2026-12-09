@@ -58,6 +58,7 @@ class PersonController extends Controller
         return $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:50'],
+            'email' => ['nullable', 'string', 'email', 'max:255'],
             'organization_id' => ['missing'],
         ]);
     }

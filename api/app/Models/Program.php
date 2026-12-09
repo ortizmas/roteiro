@@ -30,6 +30,12 @@ class Program extends Model
         return $this->hasMany(ProgramSection::class)->orderBy('position')->orderBy('id');
     }
 
+    /** Assignment notices already sent or waiting in the queue (EXT-04). */
+    public function notifications(): HasMany
+    {
+        return $this->hasMany(ProgramNotification::class);
+    }
+
     /** Repetition rule when this program is the source of a series. */
     public function recurrenceRule(): HasOne
     {

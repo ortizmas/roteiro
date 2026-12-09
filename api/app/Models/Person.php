@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-#[Fillable(['name', 'phone'])]
+#[Fillable(['name', 'phone', 'email'])]
 class Person extends Model
 {
     /** @use HasFactory<PersonFactory> */

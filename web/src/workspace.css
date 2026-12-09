@@ -785,6 +785,9 @@ body:has(.workspace-drawer[open]) { overflow: hidden; }
   border-color: transparent; background: transparent; text-align: start;
 }
 .workspace :is(.program-detail, .page-header-actions) button.share-menu-item:hover:not(:disabled) { background: var(--secondary); }
+.notification-list { margin: 0; padding: 0; list-style: none; max-height: 180px; overflow-y: auto; font-size: 13px; }
+.notification-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; }
+.notification-list li + li { border-top: 1px solid var(--line); }
 .share-menu-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
 .workspace :is(.program-detail, .page-header-actions) .share-menu-row button { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
 .share-menu-row a { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; font-size: 14px; }

@@ -1,5 +1,6 @@
 import { client } from '../auth/session'
 import { write } from '../organizations/management'
+import type { ResponsibleNotice } from './notifications'
 import type { Presentation } from './presentation'
 import type { Program, Recurrence, RecurrenceInput } from './program'
 
@@ -81,4 +82,17 @@ export const publicProgramLink = (token: string) => window.location.origin + '/p
 // GET .../programs/{id}/presentation: roteiro do modo de apresentação (EXT-03), uma etapa por item, já na ordem.
 export async function getPresentation(programUrl: string, signal?: AbortSignal) {
   return (await client.get<{ data: Presentation }>(programUrl + '/presentation', { signal })).data.data
+}
+
+// Avisos por e-mail aos responsáveis (EXT-04). GET mostra quem foi avisado; qualquer membro pode ver.
+export async function getNotifications(programUrl: string, signal?: AbortSignal) {
+  return (await client.get<{ data: ResponsibleNotice[] }>(programUrl + '/notifications', { signal })).data.data
+}
+
+// POST coloca na fila só quem ainda não recebeu. Repetir nunca manda o mesmo aviso duas vezes.
+// meta.queued diz quantos avisos entraram na fila agora.
+export async function notifyResponsibles(programUrl: string) {
+  const response = await write('post', programUrl + '/notifications')
+  const body = response.data as { data: ResponsibleNotice[]; meta: { queued: number } }
+  return { notices: body.data, queued: body.meta.queued }
 }

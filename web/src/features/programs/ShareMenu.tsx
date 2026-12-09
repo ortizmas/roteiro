@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import ActionIcon from './ActionIcon'
 import ExportProgramPanel from './ExportProgramPanel'
+import NotificationsPanel from './NotificationsPanel'
 import PublicLinkPanel from './PublicLinkPanel'
 import type { Program } from './program'
 
-// Botão "Compartilhar" que abre um menu flutuante com a exportação (WhatsApp e PDF) e o link público.
+// Botão "Compartilhar" que abre um menu flutuante com a exportação (WhatsApp e PDF), o link público
+// e o aviso por e-mail aos responsáveis.
 // O conteúdo só existe na tela enquanto o menu está aberto, então a barra do programa fica em uma linha.
 export default function ShareMenu({ program, programUrl, canEdit, onChanged }: {
   program: Program; programUrl: string; canEdit: boolean; onChanged: () => Promise<unknown>
@@ -43,6 +45,7 @@ export default function ShareMenu({ program, programUrl, canEdit, onChanged }: {
     {open && <div className="share-menu-panel" id="share-menu-panel" role="group" aria-label="Compartilhar programa">
       <ExportProgramPanel program={program} programUrl={programUrl} />
       <PublicLinkPanel program={program} programUrl={programUrl} canEdit={canEdit} onChanged={onChanged} />
+      <NotificationsPanel program={program} programUrl={programUrl} canEdit={canEdit} />
     </div>}
   </div>
 }

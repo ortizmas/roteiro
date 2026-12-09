@@ -17,6 +17,7 @@ class PersonFactory extends Factory
             'organization_id' => Organization::factory(),
             'name' => fake()->name(),
             'phone' => null,
+            'email' => null,
         ];
     }
 }
