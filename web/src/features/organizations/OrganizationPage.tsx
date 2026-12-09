@@ -75,9 +75,9 @@ export default function OrganizationPage() {
     { id: 'programas', icon: 'programs', title: 'Programas', description: 'Organize a programação, os blocos e os responsáveis.' },
     { id: 'modelos', icon: 'templates', title: 'Modelos', description: 'Reaproveite estruturas de programa da instituição ou sugeridas.' },
     { id: 'musicas', icon: 'music', title: 'Músicas', description: 'Biblioteca de músicas da instituição, sugerida ao montar os itens do programa.' },
-    { id: 'pessoas', icon: 'people', title: 'Pessoas', description: 'Consulte as pessoas cadastradas na instituição.' },
+    { id: 'pessoas', icon: 'people', title: 'Pessoas', description: 'Quem participa dos programas e como avisar cada pessoa.' },
     ...(canManage ? [
-      { id: 'membros', icon: 'members', title: 'Membros', description: 'Gerencie os vínculos e papéis da equipe.' },
+      { id: 'membros', icon: 'members', title: 'Membros', description: 'Quem acessa a instituição, com qual papel, e convites enviados.' },
       { id: 'configuracoes', icon: 'settings', title: 'Configurações', description: 'Atualize os dados da instituição.' },
     ] satisfies Area[] : []),
   ]

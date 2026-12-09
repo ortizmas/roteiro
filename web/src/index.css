@@ -1,4 +1,5 @@
 @import './design-tokens.css';
+@import './components/ui.css';
 
 :root { font: 400 15px/1.5 var(--font-ui); color: var(--ink); background: var(--canvas); }
 *, *::before, *::after { box-sizing: border-box; }

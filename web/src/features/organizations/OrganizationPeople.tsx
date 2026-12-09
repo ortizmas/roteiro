@@ -1,118 +1,181 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { client } from '../auth/session'
-import { errorMessage, organizationPath, write } from './management'
+import ActionIcon from '../../components/ActionIcon'
+import Avatar from '../../components/Avatar'
+import EmptyState from '../../components/EmptyState'
+import IconButton from '../../components/IconButton'
+import Pagination from '../../components/Pagination'
+import { RecordList, RecordRow } from '../../components/RecordList'
+import TextField from '../../components/TextField'
+import { deletePerson, listPeople, peopleKey, savePerson } from './api'
+import { errorMessage } from './management'
+import { emptyPerson, peopleCount, phoneHref, toPersonFields, type Person, type PersonFields } from './people'
 
-type Fields = { name: string; phone: string; email: string }
-type Person = { id: number; name: string; phone: string | null; email: string | null }
-type Operation = { kind: 'save'; id?: number; fields: Fields } | { kind: 'delete'; id: number }
+// O formulário aparece em um lugar só por vez: no topo (nova pessoa) ou no lugar da linha (edição).
+type FormState = { mode: 'create' } | { mode: 'edit'; person: Person }
 
+// Área "Pessoas": tela de referência do design system (veja docs/DESIGN-SYSTEM.md).
+// Todos os membros consultam; admin e editor cadastram, editam e excluem.
 export default function OrganizationPeople({ slug, canManage }: { slug: string; canManage: boolean }) {
   const cache = useQueryClient()
   const [page, setPage] = useState(1)
-  const [editing, setEditing] = useState<number>()
+  const [form, setForm] = useState<FormState>()
   const [removing, setRemoving] = useState<number>()
-  const { register, handleSubmit, reset } = useForm<Fields>({ defaultValues: { name: '', phone: '', email: '' } })
-  const url = organizationPath(slug) + '/people'
-  const key = ['organizations', slug, 'people']
+  const [feedback, setFeedback] = useState('')
+
   const people = useQuery({
-    queryKey: [...key, page],
-    queryFn: async ({ signal }) => {
-      const { data } = await client.get<{ data: Person[]; meta: { last_page: number } }>(url, { signal, params: { page } })
-      return data
-    },
+    queryKey: [...peopleKey(slug), page],
+    queryFn: ({ signal }) => listPeople(slug, page, signal),
+    // Ao trocar de página, a lista anterior fica na tela até a nova chegar (sem "piscar").
+    placeholderData: keepPreviousData,
     retry: false,
   })
 
-  const change = useMutation({
-    mutationFn: (operation: Operation) => {
-      if (operation.kind === 'delete') return write('delete', url + '/' + operation.id)
-      // Campo vazio vira null: a API entende como "sem telefone" / "sem e-mail".
-      const fields = { name: operation.fields.name, phone: operation.fields.phone || null, email: operation.fields.email || null }
-      return operation.id ? write('put', url + '/' + operation.id, fields) : write('post', url, fields)
+  const save = useMutation({
+    mutationFn: ({ fields, id }: { fields: PersonFields; id?: number }) => savePerson(slug, fields, id),
+    onSuccess: async (person, { id }) => {
+      setFeedback(id === undefined ? `Pessoa cadastrada: ${person.name}.` : `Dados atualizados: ${person.name}.`)
+      setForm(undefined)
+      await cache.invalidateQueries({ queryKey: peopleKey(slug) })
     },
-    onSuccess: async (_, operation) => {
-      if (operation.kind === 'save') {
-        reset()
-        setEditing(undefined)
-      } else {
-        setRemoving(undefined)
-        if (editing === operation.id) {
-          reset()
-          setEditing(undefined)
-        }
-        if (people.data?.data.length === 1) setPage(Math.max(1, page - 1))
-      }
-      await cache.invalidateQueries({ queryKey: key })
+  })
+  const remove = useMutation({
+    mutationFn: (person: Person) => deletePerson(slug, person.id),
+    onSuccess: async (_, person) => {
+      setFeedback(`Pessoa excluída: ${person.name}.`)
+      setRemoving(undefined)
+      if (form?.mode === 'edit' && form.person.id === person.id) setForm(undefined)
+      // Era a última pessoa da página: volta uma página para não mostrar uma página vazia.
+      if (people.data?.data.length === 1) setPage(Math.max(1, page - 1))
+      await cache.invalidateQueries({ queryKey: peopleKey(slug) })
     },
   })
 
-  return (
-    <section>
-      <h3>Pessoas</h3>
-      {canManage && (
-        <form onSubmit={handleSubmit((fields) => change.mutate({ kind: 'save', id: editing, fields }))}>
-          <fieldset disabled={change.isPending}>
-            <legend>{editing === undefined ? 'Cadastrar pessoa' : 'Editar pessoa'}</legend>
-            <label>Nome da pessoa <input required maxLength={255} {...register('name')} /></label>
-            {errorMessage(change.error, 'name') && <p role="alert">{errorMessage(change.error, 'name')}</p>}
-            <label>Telefone (opcional) <input type="tel" maxLength={50} {...register('phone')} /></label>
-            {errorMessage(change.error, 'phone') && <p role="alert">{errorMessage(change.error, 'phone')}</p>}
-            {/* O e-mail é usado para avisar a pessoa quando ela é escalada em um programa. */}
-            <label>E-mail (opcional, para avisos de escala) <input type="email" maxLength={255} {...register('email')} /></label>
-            {errorMessage(change.error, 'email') && <p role="alert">{errorMessage(change.error, 'email')}</p>}
-            <button>{editing === undefined ? 'Cadastrar pessoa' : 'Salvar pessoa'}</button>
-            {editing !== undefined && (
-              <button type="button" onClick={() => {
-                change.reset()
-                reset()
-                setEditing(undefined)
-              }}>Cancelar edição</button>
-            )}
-          </fieldset>
-        </form>
-      )}
-      {change.isError && <p role="alert">{errorMessage(change.error)}</p>}
-      {change.isSuccess && <p role="status">{change.variables?.kind === 'delete' ? 'Pessoa excluída.' : 'Pessoa salva.'}</p>}
-      {people.isPending && <p role="status">Carregando pessoas…</p>}
-      {people.isError && <p role="alert">{errorMessage(people.error)}</p>}
-      {people.data && (
-        <>
-          {people.data.data.length === 0 && <p>Nenhuma pessoa cadastrada nesta página.</p>}
-          <ul style={{ overflowWrap: 'anywhere' }}>
-            {people.data.data.map((person) => (
-              <li key={person.id}>
-                {person.name}{person.phone && ' · ' + person.phone}{person.email && ' · ' + person.email}{' '}
-                {canManage && (
-                  <>
-                    <button disabled={change.isPending} onClick={() => {
-                      change.reset()
-                      setEditing(person.id)
-                      reset({ name: person.name, phone: person.phone ?? '', email: person.email ?? '' })
-                    }}>Editar</button>{' '}
-                    {removing === person.id ? (
-                      <>
-                        <button disabled={change.isPending} onClick={() => change.mutate({ kind: 'delete', id: person.id })}>
-                          Confirmar exclusão
-                        </button>{' '}
-                        <button disabled={change.isPending} onClick={() => setRemoving(undefined)}>Cancelar exclusão</button>
-                      </>
-                    ) : <button disabled={change.isPending} onClick={() => setRemoving(person.id)}>Excluir</button>}
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
-          {people.data.meta.last_page > 1 && (
-            <nav aria-label="Paginação de pessoas">
-              <button disabled={page <= 1 || change.isPending} onClick={() => setPage(page - 1)}>Anterior</button>
-              {' '}Página {page} de {people.data.meta.last_page}{' '}
-              <button disabled={page >= people.data.meta.last_page || change.isPending} onClick={() => setPage(page + 1)}>Próxima</button>
-            </nav>
-          )}
-        </>
-      )}
-    </section>
-  )
+  // Abrir ou fechar um formulário limpa mensagens antigas, para não confundir com a ação nova.
+  function openForm(next: FormState | undefined) {
+    save.reset()
+    remove.reset()
+    setFeedback('')
+    setRemoving(undefined)
+    setForm(next)
+  }
+
+  const busy = save.isPending || remove.isPending
+  const list = people.data?.data ?? []
+  const formProps = {
+    pending: save.isPending,
+    error: save.error,
+    onCancel: () => openForm(undefined),
+  }
+
+  return <section className="people">
+    <div className="ui-toolbar">
+      <p className="ui-toolbar-summary">{people.data ? peopleCount(people.data.meta.total) : 'Pessoas da instituição'}</p>
+      {/* Com o formulário de cadastro aberto, o botão some: o próprio formulário já é a ação. */}
+      {canManage && form?.mode !== 'create' && <button type="button" className="ui-primary"
+        onClick={() => openForm({ mode: 'create' })}>
+        <ActionIcon name="add" /> Nova pessoa
+      </button>}
+    </div>
+
+    {form?.mode === 'create' && <PersonForm {...formProps}
+      onSubmit={(fields) => save.mutate({ fields })} />}
+
+    {feedback && <p role="status" className="ui-notice">{feedback}</p>}
+    {remove.isError && <p role="alert" className="ui-notice">{errorMessage(remove.error)}</p>}
+
+    {people.isPending && <>
+      <p role="status" className="ui-visually-hidden">Carregando pessoas…</p>
+      <ul className="record-list" aria-hidden="true">
+        {[0, 1, 2].map((row) => <li key={row} className="record-row ui-skeleton-row">
+          <span className="ui-avatar ui-skeleton" /><span className="ui-skeleton" />
+        </li>)}
+      </ul>
+    </>}
+
+    {people.isError && <div role="alert" className="ui-notice">
+      {errorMessage(people.error)}{' '}
+      <button type="button" onClick={() => void people.refetch()}>Tentar novamente</button>
+    </div>}
+
+    {people.data && list.length === 0 && <EmptyState icon="people" title="Nenhuma pessoa cadastrada"
+      action={canManage && form?.mode !== 'create' && <button type="button" onClick={() => openForm({ mode: 'create' })}>
+        <ActionIcon name="add" /> Cadastrar a primeira pessoa
+      </button>}>
+      {canManage
+        ? 'Cadastre quem participa dos programas. Com o e-mail, a pessoa recebe um aviso quando for escalada.'
+        : 'As pessoas cadastradas pela equipe aparecerão aqui.'}
+    </EmptyState>}
+
+    {list.length > 0 && <RecordList label="Pessoas">
+      {list.map((person) => form?.mode === 'edit' && form.person.id === person.id
+        ? <li key={person.id} className="record-row record-row-editing">
+          <PersonForm {...formProps} person={person} onSubmit={(fields) => save.mutate({ fields, id: person.id })} />
+        </li>
+        : <RecordRow key={person.id} leading={<Avatar name={person.name} />} title={person.name}
+          detail={<PersonContact person={person} />}
+          actions={canManage && (removing === person.id
+            ? <span className="ui-confirm" role="group" aria-label={'Excluir ' + person.name}
+              onKeyDown={(event) => { if (event.key === 'Escape') setRemoving(undefined) }}>
+              <span>Excluir esta pessoa?</span>
+              <button type="button" className="ui-danger" disabled={busy} onClick={() => remove.mutate(person)}>
+                {remove.isPending ? 'Excluindo…' : 'Excluir'}
+              </button>
+              {/* O foco vai para "Cancelar": a ação segura fica no Enter. */}
+              <button type="button" autoFocus disabled={busy} onClick={() => setRemoving(undefined)}>Cancelar</button>
+            </span>
+            : <>
+              <IconButton icon="edit" label={'Editar ' + person.name} disabled={busy}
+                onClick={() => openForm({ mode: 'edit', person })} />
+              <IconButton icon="delete" tone="danger" label={'Excluir ' + person.name} disabled={busy}
+                onClick={() => { openForm(undefined); setRemoving(person.id) }} />
+            </>)} />)}
+    </RecordList>}
+
+    {people.data && <Pagination label="Paginação de pessoas" page={page} lastPage={people.data.meta.last_page}
+      disabled={busy} onChange={(next) => { openForm(undefined); setPage(next) }} />}
+  </section>
+}
+
+// Telefone e e-mail viram links (ligar / escrever). Sem e-mail, a pessoa não recebe avisos de escala.
+function PersonContact({ person }: { person: Person }) {
+  return <span className="ui-meta">
+    {person.phone && <a href={phoneHref(person.phone)}><ActionIcon name="phone" size={14} /><span>{person.phone}</span></a>}
+    {person.email
+      ? <a href={'mailto:' + person.email}><ActionIcon name="mail" size={14} /><span>{person.email}</span></a>
+      : <span className="ui-meta-muted">Sem e-mail para avisos</span>}
+  </span>
+}
+
+function PersonForm({ person, pending, error, onSubmit, onCancel }: {
+  person?: Person
+  pending: boolean
+  error: unknown
+  onSubmit: (fields: PersonFields) => void
+  onCancel: () => void
+}) {
+  // Cada formulário tem o próprio useForm; os valores iniciais vêm da pessoa em edição.
+  const { register, handleSubmit } = useForm<PersonFields>({ defaultValues: person ? toPersonFields(person) : emptyPerson })
+  const fieldError = (field: keyof PersonFields) => errorMessage(error, field)
+
+  return <form className="ui-form-panel" onSubmit={handleSubmit(onSubmit)}
+    onKeyDown={(event) => { if (event.key === 'Escape') onCancel() }}>
+    <fieldset disabled={pending}>
+      <legend>{person ? 'Editar pessoa' : 'Nova pessoa'}</legend>
+      <div className="ui-form-grid">
+        <TextField label="Nome" required maxLength={255} autoFocus autoComplete="off"
+          error={fieldError('name')} {...register('name')} />
+        <TextField label="Telefone (opcional)" type="tel" maxLength={50} autoComplete="off"
+          error={fieldError('phone')} {...register('phone')} />
+        <TextField label="E-mail (opcional)" type="email" maxLength={255} autoComplete="off"
+          hint="Usado para avisar quando a pessoa for escalada." error={fieldError('email')} {...register('email')} />
+      </div>
+      {Boolean(error) && <p role="alert" className="ui-notice">{errorMessage(error)}</p>}
+      <div className="ui-form-actions">
+        <button className="ui-primary">{pending ? 'Salvando…' : person ? 'Salvar alterações' : 'Cadastrar pessoa'}</button>
+        <button type="button" onClick={onCancel}>Cancelar</button>
+      </div>
+    </fieldset>
+  </form>
 }
