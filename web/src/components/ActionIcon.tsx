@@ -5,6 +5,7 @@ const paths = {
   delete: 'M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7',
   add: 'M12 5v14M5 12h14',
   close: 'M18 6 6 18M6 6l12 12',
+  search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM21 21l-4.3-4.3',
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
   up: 'm6 14 6-6 6 6',
   down: 'm6 10 6 6 6-6',

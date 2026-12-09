@@ -13,6 +13,7 @@
   min-height: var(--control-height);
   padding: 0 var(--space-3);
 }
+.workspace button:has(> svg) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .workspace button.ui-primary {
   background: var(--accent);
   border-color: var(--accent);
@@ -177,7 +178,7 @@
   .workspace .workspace-surface .record-row { align-items: flex-start; padding-inline: 0; }
   .workspace .workspace-surface .record-row:hover { background: none; }
   .workspace .record-summary { flex-basis: 0; }
-  .workspace .ui-meta { flex-direction: column; align-items: flex-start; }
+  .workspace .ui-meta { column-gap: var(--space-3); }
   .workspace .ui-confirm { flex-basis: 100%; }
   .workspace .ui-form-actions > button { flex: 1 1 0; }
 }
@@ -210,3 +211,15 @@
   .workspace .record-row .record-actions:has(select) { flex: 1 1 100%; padding-inline-start: calc(var(--avatar) + var(--space-3)); }
   .workspace .record-actions select.ui-inline-select { flex: 1 1 auto; }
 }
+
+/* ---------- Busca na barra (SearchField) ---------- */
+.workspace .ui-search { position: relative; display: block; flex: 1 1 260px; max-width: 420px; color: var(--muted); }
+.workspace .ui-search > svg { position: absolute; top: 50%; left: 11px; transform: translateY(-50%); pointer-events: none; }
+.workspace .ui-search input { min-height: var(--control-height); padding: 6px 10px 6px 34px; }
+/* Resumo logo abaixo da barra, quando a barra já tem busca à esquerda. */
+.workspace .ui-list-summary { margin: calc(var(--space-1) * -1) 0 var(--space-2); font-size: var(--text-xs); }
+.workspace .ui-meta .ui-badge { padding: 1px 7px; font-size: 11px; }
+@media (max-width: 480px) {
+  .workspace .ui-search { flex-basis: 100%; max-width: none; }
+}
+.workspace .ui-confirm[data-tone="default"] { color: var(--ink); }

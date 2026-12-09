@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { errorMessage } from '../organizations/management'
+import ConfirmButton from '../../components/ConfirmButton'
 import ActionIcon from './ActionIcon'
 import { publicProgramLink, regeneratePublicLink, revokePublicLink } from './api'
 import type { Program } from './program'
@@ -37,13 +38,14 @@ export default function PublicLinkPanel({ program, programUrl, canEdit, onChange
     </> : <p>Gere um link para qualquer pessoa ver o programa, sem precisar entrar no sistema.</p>}
     {copied && <p role="status">Link copiado.</p>}
     {canEdit && <div className="share-menu-row">
-      <button type="button" disabled={change.isPending} onClick={() => {
-        // Regenerar quebra o link já enviado, então pedimos confirmação.
-        if (!link || window.confirm('O link atual vai parar de funcionar. Gerar um novo link?')) change.mutate('regenerate')
-      }}>{link ? 'Gerar novo link' : 'Gerar link público'}</button>
-      {link && <button type="button" className="share-menu-danger" disabled={change.isPending} onClick={() => {
-        if (window.confirm('Desativar o link público? Quem tiver o link não verá mais o programa.')) change.mutate('revoke')
-      }}>Desativar link</button>}
+      {/* Regenerar quebra o link já enviado, então só pedimos confirmação quando já existe um link. */}
+      {link
+        ? <ConfirmButton label="Gerar novo link" tone="default" message="O link atual vai parar de funcionar."
+          confirmLabel="Gerar novo link" disabled={change.isPending} onConfirm={() => change.mutate('regenerate')}>Gerar novo link</ConfirmButton>
+        : <button type="button" disabled={change.isPending} onClick={() => change.mutate('regenerate')}>Gerar link público</button>}
+      {link && <ConfirmButton label="Desativar link público" className="share-menu-danger"
+        message="Quem tiver o link não verá mais o programa." confirmLabel="Desativar"
+        disabled={change.isPending} onConfirm={() => change.mutate('revoke')}>Desativar link</ConfirmButton>}
     </div>}
     {change.isError && <p role="alert">{errorMessage(change.error)}</p>}
   </div>

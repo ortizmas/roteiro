@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { errorMessage } from '../organizations/management'
+import ConfirmButton from '../../components/ConfirmButton'
 import ActionIcon from './ActionIcon'
 import { recalculateTimes } from './api'
 import { recalculatedEnd, type Program } from './program'
@@ -19,11 +20,12 @@ export default function RecalculateTimesPanel({ program, programUrl, onChanged }
 
   // Fragmento (<>): os elementos entram direto na barra de estrutura do pai, ao lado de "Adicionar bloco".
   return <>
-    <button type="button" disabled={recalculate.isPending || end === undefined} onClick={() => {
-      const message = `Os horários dos itens serão recalculados a partir das ${program.start_time}, somando as durações `
-        + `(término previsto às ${end}). Itens sem duração e subitens mantêm o horário atual. Continuar?`
-      if (window.confirm(message)) recalculate.mutate()
-    }}><ActionIcon name="clock" /> {recalculate.isPending ? 'Recalculando…' : 'Recalcular horários'}</button>
+    <ConfirmButton label="Recalcular horários" tone="default" confirmLabel="Recalcular"
+      message={`Recalcular a partir das ${program.start_time}, somando as durações (término previsto às ${end}). `
+        + 'Itens sem duração e subitens mantêm o horário.'}
+      disabled={recalculate.isPending || end === undefined} onConfirm={() => recalculate.mutate()}>
+      <ActionIcon name="clock" /> {recalculate.isPending ? 'Recalculando…' : 'Recalcular horários'}
+    </ConfirmButton>
     {/* Explica por que o botão está desativado, em vez de deixar a pessoa adivinhar. */}
     {end === undefined && <span className="program-structure-hint">{program.start_time
       ? 'Informe a duração dos itens para recalcular os horários.'

@@ -1,5 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import ConfirmButton from '../../components/ConfirmButton'
+import EmptyState from '../../components/EmptyState'
+import SectionHeader from '../../components/SectionHeader'
 import { errorMessage } from '../organizations/management'
 import ApplyTemplateForm from './ApplyTemplateForm'
 import { deleteTemplate, getTemplate, listSuggestedTemplates, listTemplates } from './api'
@@ -27,11 +30,9 @@ export default function OrganizationTemplates({ slug, canManage, onProgramCreate
     },
   })
 
-  function confirmRemoval(template: ProgramTemplate) {
-    if (window.confirm(`Excluir o modelo “${template.title}”?`)) {
-      setFeedback('')
-      remove.mutate(template.id)
-    }
+  function removeTemplate(template: ProgramTemplate) {
+    setFeedback('')
+    remove.mutate(template.id)
   }
 
   function applyForm(id: string) {
@@ -50,15 +51,14 @@ export default function OrganizationTemplates({ slug, canManage, onProgramCreate
     {feedback && <p role="status">{feedback}</p>}
     {remove.isError && <p role="alert">{errorMessage(remove.error)}</p>}
 
-    <h3>Modelos da instituição</h3>
+    <SectionHeader title="Modelos da instituição" count={templates.data?.length} />
     {templates.isPending && <p role="status">Carregando modelos…</p>}
     {templates.isError && <p role="alert">{errorMessage(templates.error)}</p>}
-    {templates.data?.length === 0 && <div className="program-empty">
-      <strong>Nenhum modelo salvo</strong>
-      <p>{canManage
+    {templates.data?.length === 0 && <EmptyState icon="templates" title="Nenhum modelo salvo">
+      {canManage
         ? 'Abra um programa em Programas e use “Salvar como modelo” para reaproveitar a estrutura.'
-        : 'Os modelos da instituição aparecerão aqui.'}</p>
-    </div>}
+        : 'Os modelos da instituição aparecerão aqui.'}
+    </EmptyState>}
     <ul>{templates.data?.map((template) => <li key={template.id}>
       <div className="program-item-row">
         <div>
@@ -71,15 +71,19 @@ export default function OrganizationTemplates({ slug, canManage, onProgramCreate
         </div>
         {canManage && <div className="program-row-actions">
           <button onClick={() => { setFeedback(''); setApplying({ id: 'template-' + template.id, source: { templateId: template.id }, title: template.title }) }}>Usar modelo</button>
-          <button className="program-delete" disabled={remove.isPending} onClick={() => confirmRemoval(template)}>Excluir</button>
+          <ConfirmButton icon="delete" label={`Excluir o modelo “${template.title}”`}
+            message="Programas criados a partir dele continuam existindo." confirmLabel="Excluir"
+            disabled={remove.isPending} onConfirm={() => removeTemplate(template)} />
         </div>}
       </div>
       <TemplatePreview slug={slug} id={template.id} />
       {applyForm('template-' + template.id)}
     </li>)}</ul>
 
-    <h3>Modelos sugeridos</h3>
-    <p className="template-meta">Estruturas prontas para o tipo desta instituição.</p>
+    <div className="ui-section">
+      <SectionHeader title="Modelos sugeridos" count={suggested.data?.length} />
+      <p className="ui-muted">Estruturas prontas para o tipo desta instituição.</p>
+    </div>
     {suggested.isPending && <p role="status">Carregando sugestões…</p>}
     {suggested.isError && <p role="alert">{errorMessage(suggested.error)}</p>}
     {suggested.data?.length === 0 && <p>Não há sugestões para este tipo de instituição.</p>}

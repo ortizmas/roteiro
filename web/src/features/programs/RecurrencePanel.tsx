@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import ConfirmButton from '../../components/ConfirmButton'
 import { errorMessage } from '../organizations/management'
 import { deleteRecurrence, generateOccurrences, getRecurrence, saveRecurrence } from './api'
 import {
@@ -130,9 +131,10 @@ function RecurrenceForm({ program, programUrl, queryKey, rule, onClose, onGenera
         onClick={() => { setFeedback(''); generate.mutate() }}>
         {generate.isPending ? 'Gerando…' : `Gerar ${pending.length} ${pending.length === 1 ? 'programa' : 'programas'}`}
       </button>}
-      {rule && <button type="button" disabled={busy} onClick={() => {
-        if (window.confirm('Encerrar a repetição? Os programas já gerados continuam existindo.')) stop.mutate()
-      }}>{stop.isPending ? 'Encerrando…' : 'Encerrar repetição'}</button>}
+      {rule && <ConfirmButton label="Encerrar repetição" message="Os programas já gerados continuam existindo."
+        confirmLabel="Encerrar" disabled={busy} onConfirm={() => stop.mutate()}>
+        {stop.isPending ? 'Encerrando…' : 'Encerrar repetição'}
+      </ConfirmButton>}
       <button type="button" disabled={busy} onClick={onClose}>Fechar</button>
     </div>
 

@@ -87,26 +87,26 @@ a.workspace-brand {
 .workspace-surface label { display: inline-grid; gap: 5px; max-width: 100%; color: var(--muted); font-size: 13px; font-weight: 600; }
 .workspace-surface fieldset label { display: grid; }
 .workspace :is(input,select) {
-  min-height: 44px;
+  min-height: var(--control-height);
   width: 100%;
   max-width: 100%;
   padding: 8px 10px;
   border: 1px solid var(--input);
-  border-radius: 8px;
-  background: white;
+  border-radius: var(--radius-control);
+  background: var(--surface);
   color: var(--ink);
   font: inherit;
 }
 .workspace button {
-  min-height: 44px;
-  padding: 8px 13px;
+  min-height: var(--control-height);
+  padding: 6px 13px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--ink);
   font: 600 13px/1.3 var(--font-ui);
 }
-.workspace button:hover:not(:disabled) { background: #edf0f8; border-color: #b6c1d2; }
+.workspace button:hover:not(:disabled) { background: var(--secondary); border-color: var(--input); }
 .workspace button:disabled { cursor: default; opacity: .5; }
 .workspace form button:not([type="button"]), .workspace button.workspace-primary { background: var(--accent); border-color: var(--accent); color: white; }
 .workspace form button:not([type="button"]):hover:not(:disabled), .workspace button.workspace-primary:hover:not(:disabled) { background: var(--accent-hover); }
@@ -116,11 +116,11 @@ a.workspace-brand {
 .workspace-surface li:last-child { border-bottom: 0; }
 .workspace-surface li > ol { padding-inline-start: clamp(10px, 2vw, 22px); border-inline-start: 2px solid var(--line); }
 .workspace-surface li > button[aria-pressed] { width: 100%; text-align: start; }
-.workspace-surface button[aria-pressed="true"] { background: #eeecff; border-color: #a9a2ff; color: #332898; }
-.workspace-surface [draggable] { display: inline-block; padding: 6px 8px; border-radius: 6px; background: #edf0f8; color: var(--muted); cursor: grab; font-size: 13px; }
+.workspace-surface button[aria-pressed="true"] { background: var(--selected); border-color: #a9a2ff; color: var(--info); }
+.workspace-surface [draggable] { display: inline-block; padding: 6px 8px; border-radius: 6px; background: var(--secondary); color: var(--muted); cursor: grab; font-size: 13px; }
 .workspace-surface [role="alert"], .workspace-surface [role="status"] { padding: 8px 12px; border-radius: 8px; margin: 8px 0; }
-.workspace-surface [role="alert"] { background: #fff0f1; }
-.workspace-surface [role="status"] { color: #234b3b; background: #eaf6ef; }
+.workspace-surface [role="alert"] { background: var(--destructive-surface); }
+.workspace-surface [role="status"] { color: var(--success); background: var(--success-surface); }
 .workspace-surface .program-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
 .workspace-surface .program-toolbar label { flex: 0 1 190px; }
 .workspace-surface .program-detail { margin-top: 24px; padding-top: 22px; border-top: 1px solid var(--line); }
@@ -352,8 +352,8 @@ body:has(.workspace-drawer[open]) { overflow: hidden; }
   gap: var(--space-2);
   margin-top: var(--space-2);
 }
-.workspace .member-role-actions select { width: auto; height: 44px; }
-.workspace .member-role-actions button { min-height: 44px; }
+.workspace .member-role-actions select { width: auto; height: var(--control-height); }
+.workspace .member-role-actions button { min-height: var(--control-height); }
 
 .admin-tabs {
   display: flex;
@@ -462,7 +462,7 @@ body:has(.workspace-drawer[open]) { overflow: hidden; }
 
 /* ===== Listagem de itens do programa: visual compacto ===== */
 /* Linhas de item e subitem: menos espaço vertical e separador mais suave */
-.workspace-surface .program-detail > ol > li li { padding: 4px 0; border-bottom-color: #eef1f6; }
+.workspace-surface .program-detail > ol > li li { padding: 4px 0; border-bottom-color: var(--line-soft); }
 .workspace-surface .program-detail > ol > li ol { margin: 6px 0 0; }
 /* Subitens: recuo menor e guia lateral fina */
 .workspace-surface .program-detail li li > ol {
@@ -481,7 +481,7 @@ body:has(.workspace-drawer[open]) { overflow: hidden; }
 .program-detail .program-item-summary > span:not(.ui-badge) + span:not(.ui-badge)::before {
   content: "·";
   margin-inline-end: 10px;
-  color: #b6c1d2;
+  color: var(--input);
 }
 /* Ações dos itens: ícones menores, sem margens extras e em cor neutra */
 .program-detail .program-row-actions { gap: 2px; }
@@ -645,9 +645,6 @@ body:has(.workspace-drawer[open]) { overflow: hidden; }
 .workspace-surface .song-suggest .people-picker-list li { flex-direction: column; align-items: flex-start; gap: 0; }
 .song-suggest .people-picker-list small { color: var(--muted); font-size: 12px; }
 .song-suggest-title { font-weight: 600; }
-.song-library { display: grid; gap: 14px; }
-.song-library form fieldset { display: grid; gap: 10px; }
-.song-search { display: grid; gap: 5px; max-width: 420px; }
 
 /* ===== Botões de ação mais compactos (formulário e detalhe do programa) ===== */
 /* :where() zera a especificidade do trecho entre parênteses, assim regras mais
@@ -746,8 +743,8 @@ body:has(.workspace-drawer[open]) { overflow: hidden; }
 .workspace-surface .program-structure-bar [role] { flex-basis: 100%; margin: 0; }
 
 /* Página do programa: o aviso e os botões do menu Compartilhar (que fica no cabeçalho, fora do cartão) */
-.workspace .page-header-actions .share-menu-section [role="alert"] { padding: 6px 10px; border-radius: 8px; background: #fff0f1; }
-.workspace .page-header-actions .share-menu-section [role="status"] { padding: 6px 10px; border-radius: 8px; color: #234b3b; background: #eaf6ef; }
+.workspace .page-header-actions .share-menu-section [role="alert"] { padding: 6px 10px; border-radius: 8px; background: var(--destructive-surface); }
+.workspace .page-header-actions .share-menu-section [role="status"] { padding: 6px 10px; border-radius: 8px; color: var(--success); background: var(--success-surface); }
 /* Na página própria, o detalhe já é o conteúdo principal: sem a linha que o separava da lista. */
 .workspace-surface .program-inspector > .program-detail { margin-top: 0; padding-top: 0; border-top: 0; }
 
@@ -764,7 +761,7 @@ body:has(.workspace-drawer[open]) { overflow: hidden; }
   color: var(--ink);
   text-decoration: none;
 }
-.workspace-surface .program-index a.program-index-link:hover { background: #edf0f8; }
+.workspace-surface .program-index a.program-index-link:hover { background: var(--secondary); }
 .workspace-surface .program-index a.program-index-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Menu "Compartilhar": exportação (USO-03) e link público (USO-04) num painel flutuante */

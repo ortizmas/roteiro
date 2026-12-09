@@ -1,8 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import EmptyState from '../../components/EmptyState'
+import Pagination from '../../components/Pagination'
 import { client } from '../auth/session'
 import { errorMessage, organizationPath } from '../organizations/management'
+import ActionIcon from './ActionIcon'
 import ProgramForm from './ProgramForm'
 import { navigationFeedback, programPath, programStatuses, type Program } from './program'
 
@@ -29,26 +32,25 @@ export default function OrganizationPrograms({ slug, canEdit }: { slug: string; 
   })
 
   return <section className="program-workbench">
-    <h3>Programas</h3>
     <div className="program-toolbar">
     <label>Filtrar por data <input type="date" value={date} onChange={(e) => { setDate(e.target.value); setPage(1) }} /></label>{' '}
     <label>Filtrar por status <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }}>
       <option value="">Todos</option>
       {Object.entries(programStatuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
     </select></label>{' '}
-    {canEdit && <button className="workspace-primary" onClick={() => setCreating(true)}>Novo programa</button>}
+    {canEdit && <button type="button" className="ui-primary" onClick={() => setCreating(true)}><ActionIcon name="add" /> Novo programa</button>}
     </div>
     {feedback && <p role="status">{feedback}</p>}
     <div className="program-index">
     {list.isPending && <p role="status">Carregando programas…</p>}
     {list.isError && <p role="alert">{errorMessage(list.error)}</p>}
     {list.data && <>
-      {list.data.data.length === 0 && <div className="program-empty">
-        <strong>{date || status ? 'Nenhum programa corresponde aos filtros' : 'Nenhum programa cadastrado'}</strong>
-        {date || status
-          ? <button onClick={() => { setDate(''); setStatus(''); setPage(1) }}>Limpar filtros</button>
-          : <p>{canEdit ? 'Crie um programa para começar a organizar a programação.' : 'Os programas da instituição aparecerão aqui.'}</p>}
-      </div>}
+      {list.data.data.length === 0 && (date || status
+        ? <EmptyState icon="programs" title="Nenhum programa corresponde aos filtros"
+          action={<button type="button" onClick={() => { setDate(''); setStatus(''); setPage(1) }}>Limpar filtros</button>} />
+        : <EmptyState icon="programs" title="Nenhum programa cadastrado">
+          {canEdit ? 'Crie um programa para começar a organizar a programação.' : 'Os programas da instituição aparecerão aqui.'}
+        </EmptyState>)}
       {list.data.data.length > 0 && <div className="program-index-head" aria-hidden="true">
         <span>Programa</span><span>Data e status</span>
       </div>}
@@ -62,11 +64,7 @@ export default function OrganizationPrograms({ slug, canEdit }: { slug: string; 
           </span>
         </Link>
       </li>)}</ul>
-      {list.data.meta.last_page > 1 && <nav aria-label="Paginação de programas">
-        <button disabled={page === 1} onClick={() => setPage(page - 1)}>Anterior</button>
-        {' '}Página {page} de {list.data.meta.last_page}{' '}
-        <button disabled={page >= list.data.meta.last_page} onClick={() => setPage(page + 1)}>Próxima</button>
-      </nav>}
+      <Pagination label="Paginação de programas" page={page} lastPage={list.data.meta.last_page} onChange={setPage} />
     </>}
     </div>
     <div className="program-inspector">

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import ConfirmButton from '../../components/ConfirmButton'
 import PageHeader from '../../components/PageHeader'
 import { client, status } from '../auth/session'
 import { errorMessage, organizationPath, write } from '../organizations/management'
@@ -76,19 +77,18 @@ export default function ProgramPage({ slug, programId, organizationName, canEdit
     change.mutate({ method: 'put', path, payload: { ids, expected_ids, parent_id } })
   }
   function remove(path: string) {
-    if (window.confirm('Confirma a exclusão deste registro e dos registros dependentes?')) {
-      setFeedback('')
-      change.mutate({ method: 'delete', path })
-    }
+    setFeedback('')
+    change.mutate({ method: 'delete', path })
   }
   function actions(kind: Editor['kind'], path: string, record: Program | Section | Item) {
     const label = kind === 'program' ? 'programa' : kind === 'section' ? 'bloco' : 'item'
     return <>
       <button type="button" className="program-icon-button" aria-label={`Editar ${label}: ${record.title}`} title={`Editar ${label}`}
         disabled={change.isPending} onClick={() => { setDuplicating(false); setRepeating(false); setEditor({ kind, url: path, record }) }}><ActionIcon name="edit" /></button>
-      {(kind !== 'program' || canDelete) && <button type="button" className="program-icon-button program-delete"
-        aria-label={`Excluir ${label}: ${record.title}`} title={`Excluir ${label}`}
-        disabled={change.isPending} onClick={() => remove(path)}><ActionIcon name="delete" /></button>}
+      {/* A confirmação aparece no lugar do botão (ConfirmButton), sem janela do navegador. */}
+      {(kind !== 'program' || canDelete) && <ConfirmButton icon="delete" label={`Excluir ${label}: ${record.title}`}
+        message={kind === 'item' ? 'Excluir o item e os subitens?' : `Excluir ${kind === 'program' ? 'o programa' : 'o bloco'} e tudo dentro dele?`}
+        confirmLabel="Excluir" disabled={change.isPending} onConfirm={() => remove(path)} />}
     </>
   }
   function renderItem(item: Item, section: Section, controls: ReactNode) {

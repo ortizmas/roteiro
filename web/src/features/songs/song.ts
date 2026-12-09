@@ -10,3 +10,10 @@ export type SongPage = { data: Song[]; meta: { current_page: number; last_page: 
 export function songDetail(song: Song) {
   return [song.artist, song.key && 'Tom ' + song.key].filter(Boolean).join(' · ')
 }
+
+// Resumo acima da lista: total da biblioteca ou quantos resultados a busca achou.
+export function songsCount(total: number, term: string) {
+  const noun = total === 1 ? 'música' : 'músicas'
+  if (term) return total === 0 ? `Nada encontrado para “${term}”` : `${total.toLocaleString('pt-BR')} ${noun} para “${term}”`
+  return total === 0 ? 'Biblioteca vazia' : `${total.toLocaleString('pt-BR')} ${noun} na biblioteca`
+}
